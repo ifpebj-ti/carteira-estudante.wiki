@@ -1,1 +1,36 @@
-Welcome to the carteira-estudante wiki!
+# 👋 Bem-vindo à Wiki do Projeto **Carteira do Estudante**
+
+Aqui você encontrará todos os documentos, decisões, sprints e materiais técnicos do nosso projeto. Esta wiki serve como central de referência para a equipe e também para facilitar o acompanhamento do progresso por parte dos professores.
+
+---
+
+## 📝 **Acompanhamento**
+* **Relatórios de Sprint:** [[Canva](https://www.canva.com/design/DAHRXVlkBac/6a_kkPh-dPgYU30oEOfxBA/edit)]
+* **Protótipos:** [A ser feito]
+
+---
+
+## 🔎 **Visão Geral do Projeto**
+O sistema "Carteira do Estudante" é uma plataforma online e mobile desenvolvida para unificar a identificação digital de todos os estudantes do IFPE, contando com um módulo especializado para o controle seguro, rápido e automatizado de entrada e saída de estudantes internos na portaria do campus.
+
+---
+
+## 👥 **Equipe do Projeto**
+
+| Nome | Função |
+|---|---|
+| Gustavo Beserra | DevSecOps / Infra / QA |
+| Gustavo Nogueira | Dev Front-End / UX |
+| Júlio César | Dev Back-End / DB |
+
+---
+
+## 📚 **Documentação Técnica**
+
+* 📄 [Termo de Abertura do Projeto (TAP)](./Termo-de-Abertura-do-Projeto)
+* 📄 [Documento de Visão](./Documento-de-Visao)
+* 📊 [Análise de Concorrência](./Analise-de-Concorrencia)
+*(Adicionaremos os demais links conforme as páginas forem criadas)*
+
+---
+🔧 *Essa Wiki será atualizada a cada sprint com novas entregas, ajustes e decisões técnicas.*
