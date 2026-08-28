@@ -30,10 +30,10 @@ O sistema "Carteira do Estudante" é uma plataforma online e mobile desenvolvida
 * 📄 [Termo de Abertura do Projeto (TAP)](./Termo-de-Abertura-do-Projeto)
 * 📄 [Documento de Visão](./Documento-de-Visao)
 * 📄 [Documento de Modelagem de Dados](./Documento-de-Modelagem-de-Dados)
-* 📄 [Documento de Arquitetura](/.Documento-de-Arquitetura)
+* 📄 [Documento de Arquitetura](./Documento-de-Arquitetura)
 * 📄 [Guia de Execução e Operação](./Guia-de-Execução,-Configuração-e-Operação)
 * 📊 [Análise de Concorrência](./Analise-de-Concorrencia)
-*(Adicionaremos os demais links conforme as páginas forem criadas)*
+*(Adicionaremos os demais links conforme as páginas forem criadas)* 
 
 ---
 🔧 *Essa Wiki será atualizada a cada sprint com novas entregas, ajustes e decisões técnicas.*
