@@ -6,7 +6,7 @@ Aqui você encontrará todos os documentos, decisões, sprints e materiais técn
 
 ## 📝 **Acompanhamento**
 * **Relatórios de Sprint:** [[Canva](https://www.canva.com/design/DAHRXVlkBac/6a_kkPh-dPgYU30oEOfxBA/edit)]
-* **Protótipos:** [A ser feito]
+* **Protótipos:** [[Visily](https://app.visily.ai/projects/9cf09f6d-b7e1-4075-84bd-d1164532fd8b/boards/2696481)]
 
 ---
 
