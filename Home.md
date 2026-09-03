@@ -33,8 +33,8 @@ O sistema "Carteira do Estudante" é uma plataforma online e mobile desenvolvida
 * 📄 [Documento de Arquitetura](./Documento-de-Arquitetura)
 * 📄 [Guia de Execução e Operação](./Guia-de-Execução,-Configuração-e-Operação)
 * 📄 [Guia de Boas Práticas do Desenvolvimento Seguro](./Guia-de-Boas-Práticas-de-Desenvolvimento-Seguro)
-* 📊 [Análise de Concorrência](./Analise-de-Concorrencia)
 * 📄 [Documento de Modelagem de Ameaças](./Documento-Modelagem-de-Ameacas)
+* 📊 [Análise de Concorrência](./Analise-de-Concorrencia)
 *(Adicionaremos os demais links conforme as páginas forem criadas)* 
 
 ---
