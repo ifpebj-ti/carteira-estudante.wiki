@@ -1,121 +1,56 @@
-# 🛡️ Modelagem de Ameaças - Carteira do Estudante IFPE
+# Documento de Modelagem de Ameaças
 
-**Equipe:** Gustavo Beserra, Gustavo Nogueira, Julio César  
-**Ferramenta de Modelagem:** OWASP Threat Dragon  
-**Metodologia:** STRIDE e DREAD  
+Este documento apresenta a modelagem de ameaças do sistema **Carteira do Estudante Digital (IFPE Campus Belo Jardim)**, alinhada à metodologia **STRIDE**, à automação com **OWASP pytm** no repositório e aos controles implementados na **Unidade 2**.
 
 ---
 
-## 1. Arquitetura e Fluxo de Dados (DFD)
+## 1. Ferramenta e Automação no Repositório
 
-Abaixo está a representação visual da arquitetura do sistema e os limites de confiança estabelecidos. A separação entre o ambiente público e interno garante uma visão clara de onde aplicar os controles de segurança.
+A modelagem de dados e fluxos é versionada como código via **OWASP pytm** em [`.github/security/threat_model.py`](https://github.com/ifpebj-ti/carteira-estudante/blob/main/.github/security/threat_model.py) com template em [`.github/security/template.md`](https://github.com/ifpebj-ti/carteira-estudante/blob/main/.github/security/template.md).
 
-```mermaid
-flowchart LR
-    %% Definindo as classes de estilo para combinar com o Threat Dragon
-    classDef actor fill:#f9f9f9,stroke:#333,stroke-width:2px;
-    classDef process fill:#e1f5fe,stroke:#03a9f4,stroke-width:2px;
-    classDef store fill:#fff9c4,stroke:#fbc02d,stroke-width:2px;
-    classDef boundary fill:none,stroke:#d32f2f,stroke-width:2px,stroke-dasharray: 5 5;
-
-    %% Elementos
-    User((Estudante)):::actor
-    App(Carteira do Estudante
-Interface Web/App):::process
-
-    subgraph TrustBoundary [Trust Boundary - Rede Interna]
-        API(API Backend):::process
-        DB[(Banco de Dados PostgreSQL)]:::store
-    end
-
-    %% Fluxos
-    User -- Interação do Usuário --> App
-    App -- Requisição de Login e
-Geração de QR Code
-(HTTPS) --> API
-    API -- Consultas SQL e
-Registros --> DB
-
-    %% Estilizando o subgraph
-    class TrustBoundary boundary;
-```
+A cada *push* ou *Pull Request* para a branch `main`, o workflow [`.github/workflows/threat-model.yml`](https://github.com/ifpebj-ti/carteira-estudante/blob/main/.github/workflows/threat-model.yml) executa o `pytm` + `Graphviz` e publica como artefato (`owasp-threat-model-report`):
+- `threat_report.md` — lista automatizada de ameaças e mitigações.
+- `arquitetura_dfd.png` — Diagrama de Fluxo de Dados (DFD) gerado a partir do modelo.
 
 ---
 
-## 2. Análise de Ameaças (STRIDE e OWASP Top 10)
+## 2. O Que Precisa Ser Protegido (Ativos Críticos)
 
-As ameaças foram classificadas conforme a metodologia **STRIDE**, e mapeadas com o **OWASP Top 10 (2021)** para alinhamento com os padrões de mercado:
-
-| Ameaça STRIDE | Descrição | OWASP Top 10 (2021) |
-|---------------|-----------|----------------------|
-| **Spoofing** | Falsificação de identidade e roubo de sessão. | A07: Identification and Authentication Failures |
-| **Tampering** | Interceptação ou injeção de dados maliciosos. | A03: Injection / A08: Software and Data Integrity Failures |
-| **Repudiation** | Negação da autoria de ações críticas. | A09: Security Logging and Monitoring Failures |
-| **Information Disclosure** | Vazamento de dados confidenciais. | A01: Broken Access Control |
-| **Denial of Service (DoS)** | Sobrecarga e indisponibilidade do sistema. | Relacionado a falhas de arquitetura e rate limiting |
-| **Elevation of Privilege** | Acesso indevido a funções restritas. | A01: Broken Access Control |
+| Ativo | Sensibilidade | Impacto em caso de comprometimento |
+| :--- | :---: | :--- |
+| **Chave secreta JWT (`SECRET_KEY`)** | Crítica | Forja de sessões administrativas e de QR Codes dinâmicos. |
+| **Credenciais e hashes de senha (`senha_hash`)** | Crítica | Acesso não autorizado a contas de titulares, porteiros e administradores. |
+| **Dados pessoais dos titulares (CPF, e-mail, matrícula, foto, data de nascimento)** | Alta (LGPD) | Exposição indevida de dados pessoais e acadêmicos. |
+| **Histórico de movimentações (`movimentacoes`)** | Média/Alta | Adulteração de registros de entrada/saída ou rastreamento não autorizado. |
+| **Disponibilidade da API e do PostgreSQL** | Alta | Indisponibilidade na portaria durante horários de pico de entrada/saída. |
 
 ---
 
-## 3. Ameaças Identificadas e Avaliação de Risco (DREAD)
+## 3. Fronteiras de Confiança (Trust Boundaries)
 
-As ameaças abaixo refletem o modelo gerado no OWASP Threat Dragon. A avaliação **DREAD** utiliza notas de 1 a 10 (Damage, Reproducibility, Exploitability, Affected Users, Discoverability) para obter a média de risco, acompanhando o Score gerado pela ferramenta.
-
-| Componente / Fluxo | Ameaça | D | R | E | A | D | Média | Severidade | Status |
-|---|---|---|---|---|---|---|---|---|---|
-| **Frontend** | Spoofing (Roubo de Identidade) | 8 | 7 | 6 | 9 | 5 | **7.0** | Alta (Score: 12) | 🔴 Aberto |
-| **App ↔ API** | Tampering (Adulteração na Rede) | 7 | 5 | 5 | 8 | 5 | **6.0** | Média (Score: 8) | 🔴 Aberto |
-| **API Backend** | DoS (Queda do Serviço) | 8 | 8 | 7 | 10 | 7 | **8.0** | Alta (Score: 12) | 🔴 Aberto |
-| **API Backend** | Elevation of Privilege (Privilégio Forçado) | 9 | 6 | 5 | 8 | 5 | **6.6** | Alta (Score: 10) | 🔴 Aberto |
-| **API Backend** | Repudiation (Falta de Rastreabilidade) | 6 | 6 | 5 | 5 | 5 | **5.4** | Média (Score: 9) | 🔴 Aberto |
-| **API ↔ Banco** | Tampering (SQL Injection) | 10 | 8 | 7 | 10 | 7 | **8.4** | Alta (Score: 15) | 🔴 Aberto |
-| **Banco (PostgreSQL)**| Info. Disclosure (Vazamento de Dados) | 8 | 3 | 3 | 8 | 3 | **5.0** | Baixa (Score: 5) | ✅ Mitigado |
+1. **Internet Pública → Proxy Reverso (HTTPS/SSL):** tráfego dos navegadores mobile/desktop até a VM Oracle Cloud.
+2. **Rede Docker Privada:** comunicação interna entre `frontend` (`:3000`), `backend` (`:8000`) e `db` (`:5432`, sem exposição da porta do banco em produção).
+3. **Backend → Serviços Externos:** Google OAuth2 (autenticação institucional) e OCI Object Storage S3-compatível (armazenamento de fotos).
 
 ---
 
-## 4. Recomendações de Mitigação (Implementação)
+## 4. Principais Ameaças (STRIDE) e Mitigações Adotadas
 
-Para garantir a segurança sem o uso de ferramentas de ORM e com foco em alta performance na API, adotaremos as seguintes práticas de código no ecossistema Python (FastAPI):
-
-### 4.1. Proteção contra SQL Injection (Tampering)
-Como o projeto utiliza PostgreSQL puro, é **obrigatório** o uso de queries parametrizadas. Exemplo utilizando `asyncpg`:
-
-```python
-# ❌ INCORRETO (Vulnerável a SQL Injection)
-# query = f"SELECT * FROM alunos WHERE matricula = '{matricula_input}'"
-# await conn.execute(query)
-
-# ✅ CORRETO (Query Parametrizada via asyncpg)
-query = "SELECT * FROM alunos WHERE matricula = $1"
-aluno = await conn.fetchrow(query, matricula_input)
-```
-
-### 4.2. Proteção contra Denial of Service (DoS)
-Implementação de Rate Limiting nos endpoints da API utilizando a biblioteca `slowapi`:
-
-```python
-from slowapi import Limiter, _rate_limit_exceeded_handler
-from slowapi.util import get_remote_address
-from fastapi import FastAPI, Request
-
-limiter = Limiter(key_func=get_remote_address)
-app = FastAPI()
-app.state.limiter = limiter
-app.add_exception_handler(429, _rate_limit_exceeded_handler)
-
-@app.get("/api/gerar-carteira")
-@limiter.limit("5/minute") # Limita a requisições abusivas
-async def gerar_carteira(request: Request):
-    return {"status": "sucesso"}
-```
+| Categoria STRIDE | Ameaça Identificada | Impacto | Mitigações Implementadas no Sistema |
+| :--- | :--- | :---: | :--- |
+| **Spoofing** | Uso de print/captura de tela de QR Code antigo na portaria | Alto | `qr_token` JWT dinâmico (`HS256`, TTL de `180s`) gerado por `qr_crypto_service.py`, renovado automaticamente em `/mobile/aluno`. Rejeição explícita de tokens de sessão (`account_type`/`role`/`perfil`) no endpoint `/scan`. |
+| **Spoofing / XSS** | Roubo de token de sessão via JavaScript (`localStorage`) | Alto | Token armazenado exclusivamente em cookie `HttpOnly` (`access_token`) com `SameSite=Lax` e `Secure=True` em produção; remoção de leituras legadas de `localStorage.getItem("token")`. |
+| **Tampering / XSS** | Injeção de scripts maliciosos ou clickjacking no frontend | Alto | `Content-Security-Policy` sem `'unsafe-eval'` em produção e sem CDNs não utilizadas, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` e `poweredByHeader: false` (`next.config.js`). |
+| **Elevation of Privilege / IDOR** | Titular ou porteiro acessando endpoints ou dados de terceiros | Alto | Controle RBAC no backend (`RoleChecker`, `get_current_user`, `get_current_person`, `verify_person_read_access`, `verify_photo_upload_access`) e isolamento de rotas em `frontend/proxy.ts`. |
+| **Tampering / DoS (Uploads)** | Envio de arquivos gigantes, corrompidos, *Zip Bomb* (XLSX) ou *Decompression Bomb* (imagem) | Alto | Leitura em chunks com teto (`read_upload_file_with_limit`: 5 MB fotos / 10 MB planilhas), validação de magic bytes e descompressão segura em `core/upload.py`, validação Pillow (`verify()` + `load()`, máx. `25_000_000` pixels) e teto de `5000` linhas via Polars (`infer_schema=False`). |
+| **Information Disclosure** | Vazamento de dados em logs, cache ou headers de resposta | Médio/Alto | Headers `Cache-Control: no-store, no-cache, must-revalidate` nas rotas da API, `X-Powered-By` desativado, bloqueio do `seed_db.py` em produção e remoção de senhas hardcoded (uso de `SEED_DEFAULT_PASSWORD` e `secrets.token_urlsafe` no CI/seed). |
+| **Supply Chain / Vulnerabilidades** | Uso de bibliotecas ou imagens Docker com CVEs conhecidas | Alto | Migração de `python-jose` para `PyJWT`, lockfiles (`uv.lock` e `package-lock.json`), **Dependabot** diário, **Bandit** (SAST), **Ruff** (regras `S`), **Trivy** (`CRITICAL,HIGH` bloqueante) e **OWASP ZAP** (DAST autenticado) no CI. |
+| **Denial of Service** | Saturação de CPU (`bcrypt`) e pool de conexões no pico | Médio/Alto | Mapeado em [`docs/load-test-report.md`](https://github.com/ifpebj-ti/carteira-estudante/blob/main/docs/load-test-report.md); recomendações priorizadas (pool tuning / `AsyncSession` e rate limiting no login). |
 
 ---
 
-## 5. Tecnologias e Ferramentas de Segurança
+## 5. Riscos Residuais e Evoluções Planejadas
 
-| Tecnologia/Ferramenta | Tipo | Uso / Justificativa |
-|---|---|---|
-| **FastAPI** | Backend Framework | Alta performance e suporte assíncrono. |
-| **PostgreSQL** | Banco de Dados | Consultas nativas otimizadas (sem ORM). |
-| **OWASP Threat Dragon** | Modelagem (STRIDE) | Construção do DFD e mapeamento de ameaças. |
-| **Slowapi** | Proteção (Rate Limit) | Mitigação de ataques de negação de serviço. |
+- **Rate limiting no login:** ainda não há middleware de limitação de taxa por IP em `/api/v1/auth/login`; mitigação planejada via proxy reverso ou `slowapi` (conforme `docs/load-test-report.md`).
+- **Troca ativa e recuperação de senha:** fluxo pendente de implementação completa entre backend e frontend conforme previsto nos controles de segurança da disciplina.
+- **LGPD em interfaces administrativas:** recomenda-se avaliar mascaramento parcial de CPF nas listagens administrativas e página dedicada de aviso de privacidade.
