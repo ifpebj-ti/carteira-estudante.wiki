@@ -1,128 +1,133 @@
-# 📄 Documento de Arquitetura – Carteira Estudantil Web IFPE
+# Documento de Arquitetura
 
-## 1. Introdução
+Este documento descreve a arquitetura geral, a stack tecnológica, os módulos principais, o fluxo de dados e as integrações do sistema **Carteira do Estudante Digital — IFPE Campus Belo Jardim** no estado atual da **Unidade 2**.
 
-### 1.1 Objetivo
-O objetivo deste documento é descrever a arquitetura do sistema de identificação estudantil e controle de acesso do IFPE, baseado em uma abordagem modular com princípios de separação de responsabilidades, independência de sistemas externos e clareza na comunicação entre o cliente e o servidor.
+---
 
-### 1.2 Visão Geral
-Este sistema foi projetado para unificar a identificação de todos os estudantes da instituição através de uma carteira digital com QR Code. Ele permite que alunos da categoria "Interno" registrem suas entradas e saídas na portaria, enquanto o CGAE gerencia os cadastros. O backend é desenvolvido em Python (com arquitetura de API RESTful), e o frontend é uma aplicação Web Responsiva, garantindo acesso via navegadores em dispositivos móveis e desktops sem a necessidade de instalação de aplicativos.
+## 1. Visão Geral da Arquitetura
 
-## 2. Arquitetura Utilizada
+O projeto é organizado como um **monorepo** contendo aplicações desacopladas em contêineres Docker:
 
-### 2.1 Organização Geral
-A aplicação Backend foi projetada sob o padrão de **Monolito Modular**. Isso significa que o sistema é implantado como uma unidade única e coesa (evitando a complexidade desnecessária de microsserviços), mas é estruturado internamente em módulos lógicos isolados por domínio (ex: Autenticação, Gestão de Alunos, Controle de Portaria).
-
-Internamente, cada módulo segue o padrão de **Layered Architecture (Arquitetura em Camadas)**, promovendo a separação de interesses (Separation of Concerns) e facilitando a manutenção e a testabilidade:
-* **Controllers / Routers:** Camada de entrada que recebe as requisições HTTP e retorna as respostas.
-* **Services:** Camada que concentra as regras de negócio puras (ex: validação de status e categoria do aluno).
-* **Repositories:** Camada de persistência, responsável por abstrair a comunicação com o banco de dados.
-* **Models / Entities:** Representação estrutural das entidades de domínio e tabelas do banco.
-
-## 3. Componentes Principais
-
-### 3.1 Frontend (Interface Web)
-A interface web responsiva foi construída para rodar diretamente nos navegadores, responsável por:
-*   Visualização da carteira digital e QR Code pelo estudante.
-*   Interface administrativa para o CGAE gerenciar alunos e consultar históricos.
-*   Interface do operador de portaria para escanear o QR Code usando a câmera do dispositivo ou leitor USB.
-*   Comunicação via API RESTful com o backend.
-
-### 3.2 Backend (API em Python)
-A aplicação backend atua como o motor lógico do sistema, utilizando:
-*   Rotas (Endpoints) para orquestrar a comunicação entre o frontend e o banco de dados.
-*   Lógica de segurança e validação do QR Code em tempo real.
-*   Gerenciamento de autenticação de operadores e alunos utilizando tokens (JWT).
-
-### 3.3 Banco de Dados (Relacional)
-Base de dados relacional isolada e independente (sem vínculo com o QAcadêmico) que armazena:
-*   Usuários do Sistema (CGAE e Portaria).
-*   Estudantes (diferenciados pela categoria Geral ou Interno).
-*   Registro histórico de movimentações (Entradas e Saídas na portaria).
-
-### 3.4 Sistema de Segurança e Autenticação
-Utilizado para garantir o acesso seguro em cada etapa do processo:
-*   Geração e validação de JSON Web Tokens (JWT) via `python-jose`.
-*   Criptografia de senhas (Hashing) no banco de dados.
-*   Criptografia do identificador único (Hash) presente no QR Code para evitar falsificações.
-
-## 4. Diagrama de Contexto
+- **`frontend/`**: aplicação web e mobile-first construída com **Next.js 16 (App Router)**, servida em modo `standalone` (`Node.js 26`).
+- **`backend/`**: API REST em **Python 3.11 + FastAPI**, utilizando **SQLAlchemy 2.x** (`psycopg 3`), **Alembic** para migrações e **`uv`** (`pyproject.toml` + `uv.lock`) para gerenciamento determinístico de dependências.
+- **`db`**: banco relacional **PostgreSQL 15** (`postgres:15-alpine`) com volume persistente.
+- **Armazenamento de Objetos (Object Storage):** integração S3-compatível via `boto3` para fotos de perfil em produção (OCI Object Storage), com fallback automático para disco local (`/static/photos`) em desenvolvimento.
+- **Infraestrutura e Observabilidade em Produção:** execução conteinerizada em VM IaaS na Oracle Cloud com **proxy reverso + HTTPS**, gerenciamento de contêineres via **Dockge**, métricas de host/contêiner via **Glances** e logs centralizados via **Dozzle**.
 
 ```mermaid
-flowchart TD
-    A[Estudante] -->|Visualiza Carteira / QR Code| B(Sistema Carteira Estudantil Web)
-    C[Operador de Portaria] -->|Escaneia QR Code| B
-    D[CGAE] -->|Cadastra Alunos / Consulta Histórico| B
-
-```
-
-### Legenda
-
-* **Estudante:** Acessa o sistema para visualizar ou baixar em PDF sua carteira de identificação.
-* **Operador de Portaria:** Escaneia o QR Code e registra entrada ou saída.
-* **CGAE:** Gerencia as informações, define a categoria do aluno e audita os registros.
-* **Sistema:** Plataforma web central independente.
-
-## 5. Diagrama de Container
-
-```mermaid
-flowchart TD
-    subgraph Frontend
-        A[Interface Web Responsiva]
+flowchart TB
+    subgraph Users["Usuários"]
+        Titular["Titular (Estudante / Servidor)"]
+        Porteiro["Porteiro (Portaria)"]
+        Admin["Administrador"]
     end
 
-    subgraph Backend
-        B[API RESTful - Python]
-        C[Serviço de Autenticação JWT]
-        D[Serviço de Validação de Acesso]
+    subgraph Edge["Borda / Produção (Oracle Cloud VM)"]
+        ProxyRev["Proxy Reverso (HTTPS / SSL)"]
     end
 
-    subgraph Infraestrutura
-        E[(Banco de Dados Relacional)]
+    subgraph Frontend["Frontend - Next.js 16 Standalone (:3000)"]
+        RouteGuard["proxy.ts (RBAC via Cookie HttpOnly)"]
+        Login["/ (Login Híbrido + Google SSO)"]
+        Wallet["/mobile/aluno (Carteira + QR Dinâmico + Foto)"]
+        Scanner["/mobile/leitor (Leitor QR + zxing_reader.wasm local)"]
+        AdminUI["/admin (Dashboard, Alunos, Detalhes, Edição, Movimentações)"]
     end
 
-    A -->|Requisições HTTP/JSON| B
-    B --> C
-    B --> D
-    D -->|Consultas e Inserções SQL| E
-    C -->|Valida Credenciais| E
+    subgraph Backend["Backend - FastAPI (:8000)"]
+        Auth["/api/v1/auth (Login, OAuth2 Google, /me, /pessoa/me)"]
+        Pessoas["/api/v1/pessoas (CRUD, Importação Polars, Foto Pillow)"]
+        Mov["/api/v1/movimentacao (Scan QR JWT e Histórico)"]
+        Health["/health (API + PostgreSQL)"]
+    end
 
+    subgraph Persistence["Persistência & Storage"]
+        PG[("PostgreSQL 15 + Alembic")]
+        S3["OCI Object Storage S3 (ou /static/photos local)"]
+    end
+
+    subgraph Ops["Observabilidade e Gestão (VM)"]
+        Dockge["Dockge (Stacks/Contêineres)"]
+        Glances["Glances (Métricas Host/Contêineres)"]
+        Dozzle["Dozzle (Logs em Tempo Real)"]
+    end
+
+    Titular --> ProxyRev
+    Porteiro --> ProxyRev
+    Admin --> ProxyRev
+
+    ProxyRev --> RouteGuard
+    RouteGuard --> Login
+    RouteGuard --> Wallet
+    RouteGuard --> Scanner
+    RouteGuard --> AdminUI
+
+    Login -->|"POST /login | OAuth2"| Auth
+    Wallet -->|"Cookie HttpOnly"| Auth
+    Wallet -->|"Upload Foto"| Pessoas
+    Scanner -->|"Scan & Histórico"| Mov
+    AdminUI -->|"Gestão & Auditoria"| Pessoas
+
+    Auth --> PG
+    Pessoas --> PG
+    Mov --> PG
+    Health --> PG
+    Pessoas --> S3
 ```
 
-### Legenda
+---
 
-* **Frontend:** Interface acessível pelos usuários via navegador (celular, tablet, PC).
-* **Backend:** Lógica central do sistema desenvolvida em Python.
-* **Auth:** Login e segurança via token.
-* **Validação:** Serviço que checa se o QR Code é válido e se o aluno é da categoria "Interno".
-* **Banco de Dados:** Armazenamento seguro de dados.
+## 2. Stack Tecnológica Atual
 
-## 6. Diagrama de Fluxo de Dados (Exemplo: Leitura na Portaria)
+| Camada | Tecnologias e Ferramentas |
+| :--- | :--- |
+| **Frontend** | Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript (`strict: true`), Tailwind CSS 4, `qrcode.react`, `@yudiel/react-qr-scanner` + `zxing-wasm` (WASM local), `lucide-react`. |
+| **Qualidade / Testes Frontend** | ESLint (`eslint-config-next`, `unused-imports`), Prettier, `tsc --noEmit`, Vitest + Testing Library + `@vitest/coverage-v8`. |
+| **Backend** | Python 3.11, FastAPI, Uvicorn, Pydantic v2, SQLAlchemy 2.x, `psycopg` 3, Alembic, Polars, PyArrow, OpenPyXL, Pillow, PyJWT, `pwdlib[bcrypt]`, Authlib, `boto3`. |
+| **Toolchain / Testes Backend** | `uv` (`pyproject.toml`, `uv.lock`), Ruff (`ruff check` / `ruff format`), Bandit (SAST), Pytest + `pytest-cov` (cobertura mínima 70%), Grafana k6 (carga). |
+| **Banco de Dados & Storage** | PostgreSQL 15 (`postgres:15-alpine`), OCI Object Storage (S3 API) com fallback `/static/photos`. |
+| **CI/CD & Segurança** | GitHub Actions (`ci.yml`, `release.yml`, `threat-model.yml`), GHCR (`linux/amd64`, `linux/arm64`), Trivy, OWASP ZAP (DAST), OWASP pytm, Dependabot, Semantic Release. |
+| **Operação & Observabilidade** | Docker / Docker Compose, Dockge, Glances, Dozzle, script `backup_db.py` (`pg_dump` + retenção + S3). |
 
-```mermaid
-sequenceDiagram
-    participant Portaria as Operador (Front)
-    participant Controller as Controller (API)
-    participant Service as Service
-    participant Repo as Repository
-    participant DB as Banco de Dados
+---
 
-    Portaria->>Controller: POST /api/movimentacao (Hash do QRCode, Tipo: Entrada)
-    Controller->>Service: validarAcesso(hash, tipo)
-    Service->>Repo: buscarAlunoPorHash(hash)
-    Repo->>DB: SELECT * FROM alunos WHERE qr_code_hash = hash
-    DB-->>Repo: Retorna dados do Aluno
-    Repo-->>Service: Retorna Aluno
-    Service->>Service: Verifica se Aluno.status = Ativo e Categoria = Interno
-    Service->>Repo: registrarMovimentacao(aluno_id, tipo)
-    Repo->>DB: INSERT INTO movimentacao_portaria
-    DB-->>Repo: Confirmação de Inserção
-    Repo-->>Service: Sucesso
-    Service-->>Controller: Retorna Status 200 OK + Dados do Aluno (Foto, Nome)
-    Controller-->>Portaria: Exibe mensagem visual (Tela Verde) e Foto do Aluno
+## 3. Módulos Principais
 
-```
+### 3.1. Frontend (`frontend/`)
+- **`proxy.ts`:** intercepta navegações e aplica isolamento RBAC a partir do cookie `HttpOnly` `access_token`, redirecionando sessões ausentes, expiradas ou incompatíveis com a rota (`/admin`, `/mobile/leitor`, `/mobile/aluno`).
+- **`services/api.ts`, `services/auth.ts`, `services/labels.ts`:** cliente HTTP com `credentials: "include"`, decodificação de payload para roteamento de UI, mapeamento de erros de Google SSO e formatação de rótulos institucionais.
+- **`app/page.tsx`:** login híbrido (manual por matrícula/e-mail/login + senha e botão Google SSO) com exibição de versão da aplicação (`AppVersionBar`).
+- **`app/mobile/aluno/page.tsx`:** carteira digital do titular com QR dinâmico renovado periodicamente, modal de ampliação, histórico de acessos e upload de foto com pré-visualização.
+- **`app/mobile/leitor/page.tsx`:** leitor de QR Code para portaria utilizando `zxing_reader.wasm` hospedado localmente em `/wasm/zxing_reader.wasm` e aba de histórico recente.
+- **`app/admin/`:** dashboard de métricas diárias, listagem/busca/paginação de alunos, importação em lote CSV, visualização de perfil individual, edição cadastral (`PATCH`) e auditoria de movimentações.
+- **`next.config.js`:** headers OWASP (`Content-Security-Policy` sem `'unsafe-eval'` em produção e sem CDNs não utilizadas, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `HSTS` em produção e `poweredByHeader: false`).
 
-## 7. Conclusão
+### 3.2. Backend (`backend/app/`)
+- **`api/routers/auth.py`:** login unificado (`POST /api/v1/auth/login` e `/pessoa/login`), OAuth2 Google (`/login/google`, `/callback`), logout com remoção do cookie `HttpOnly`, perfil autenticado (`/me`, `/pessoa/me`) e listagem de operadores (`/usuarios`).
+- **`api/routers/pessoas.py`:** listagem, consulta detalhada por matrícula, atualização parcial (`PATCH`), upload assíncrono de foto (`POST /{pessoa_id}/photo`) e importação em lote (`POST /upload` aceitando `.csv`, `.xlsx` e `.parquet`).
+- **`api/routers/movimentacao.py`:** validação de QR Token JWT dinâmico e registro de passagem (`POST /scan`), além de listagem recente (`GET /historico`).
+- **`api/routers/health.py`:** endpoint `GET /health` verificando conectividade da API e execução de `SELECT 1` no PostgreSQL.
+- **`services/`:** `qr_crypto_service.py` (assinatura e validação JWT de QR Code), `movimentacao_service.py` (regra de alternância Entrada/Saída incluindo residentes internos), `upload_service.py` (parsing e validação via Polars), `photo_upload_service.py` + `storage_service.py` (Pillow + S3/OCI ou disco local).
 
-A arquitetura baseada no padrão Cliente-Servidor com uma API RESTful e interface 100% web oferece uma estrutura sólida e organizada para o Sistema da Carteira Estudantil. Com a separação de responsabilidades (Frontend, Backend e Banco de Dados independente) e a utilização do Docker para os ambientes, o sistema garante rapidez na leitura dos códigos na portaria, facilidade de manutenção e segurança adequada das informações.
+---
+
+## 4. Fluxo Básico de Dados
+
+1. **Autenticação:** o usuário envia credenciais para `/api/v1/auth/login` (ou conclui o fluxo OAuth2 Google em `/api/v1/auth/callback`). O backend valida a senha com `bcrypt` (`pwdlib`), gera um JWT (`HS256`) e grava o cookie `HttpOnly` `access_token`.
+2. **Emissão do QR Code Dinâmico:** ao acessar `/mobile/aluno`, o frontend consulta `GET /api/v1/auth/pessoa/me`; o backend assina um `qr_token` JWT com TTL curto (`180s`) contendo apenas `sub` e `exp`.
+3. **Validação na Portaria:** o porteiro escaneia o QR Code em `/mobile/leitor`, que envia `POST /api/v1/movimentacao/scan` com `qr_code_hash` e `local_acesso: "PORTARIA"`. O backend valida assinatura, expiração, rejeita tokens de sessão, verifica `Pessoa.status`, determina o próximo sentido (`ENTRADA`/`SAIDA`) e persiste em `movimentacoes`.
+4. **Gestão e Importação:** o administrador consulta registros e importa planilhas em `POST /api/v1/pessoas/upload`; o backend valida estrutura/magic bytes e linhas via Polars + Pydantic antes de enfileirar o `bulk_upsert` em `BackgroundTasks`.
+
+---
+
+## 5. Decisões Arquiteturais (ADRs)
+
+As principais decisões arquiteturais estão registradas em [`docs/adr/README.md`](https://github.com/ifpebj-ti/carteira-estudante/blob/main/docs/adr/README.md):
+
+- `ADR-0001`: Organização em Monorepo com Frontend Next.js e Backend FastAPI
+- `ADR-0002`: Autenticação Híbrida (Cookie `HttpOnly` + Google OAuth2) e RBAC em Camadas
+- `ADR-0003`: QR Code Dinâmico Assinado via JWT e Leitor Web com WASM Local
+- `ADR-0004`: Persistência PostgreSQL + Alembic e Toolchain Python com `uv` e `Ruff`
+- `ADR-0005`: Armazenamento de Fotos em Object Storage S3-Compatível (OCI) com Fallback Local
+- `ADR-0006`: Importação em Lote Assíncrona com Polars e Validação Estrita de Planilhas
+- `ADR-0007`: Pipeline CI/CD Multi-arquitetura, DAST/SAST/Trivy e Deploy com Rollback
