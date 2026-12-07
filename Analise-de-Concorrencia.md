@@ -1,137 +1,44 @@
-# 📊 Análise de Concorrência – Carteira do Estudante (Interno e Externo)
+# Análise de Concorrência
 
-## 1. Introdução
-
-Este documento visa analisar sistemas e soluções existentes no mercado para identificação estudantil institucional, controle de acesso e gestão de entrada/saída em instituições de ensino e residências estudantis. A análise compara funcionalidades, usabilidade, segurança e custo, justificando os diferenciais da nossa plataforma: **unificar a identificação digital para todos os estudantes do IFPE (internos e externos)** e integrar um controle operacional ágil de portaria exclusivo para os alunos internos.
-
-## 2. Identificação dos Concorrentes
-
-### 2.1 Nosso Sistema – Carteira do Estudante (IFPE)
-- **Descrição**: Plataforma web e mobile de identificação estudantil digital para todos os alunos da instituição (internos e externos), contando com um módulo especializado de controle seguro e automatizado de entrada e saída na portaria para estudantes internos.
-- **Website**: Em desenvolvimento
-- **Nível de concorrência**: Sistema Avaliado
-
-### 2.2 Módulo Carteira Digital / Controle de Acesso – SUAP (IFs)
-- **Descrição**: Módulo integrado ao Sistema Único de Administração Pública (SUAP) que disponibiliza carteira estudantil digital e registro de dados acadêmicos para institutos federais.
-- **Website**: [SUAP / IFPE](https://suap.ifpe.edu.br/)
-- **Nível de concorrência**: Concorrente Principal
-
-### 2.3 SIGAA Mobile – Módulo Estudante (UFRN / UFPE / Outros)
-- **Descrição**: Aplicativo do Sistema Integrado de Gestão de Atividades Acadêmicas que oferece identificação digital do estudante por QR Code e consulta de vínculos.
-- **Website**: [SIGAA UFRN](https://sigaa.ufrn.br/)
-- **Nível de concorrência**: Concorrente Principal
-
-### 2.4 DNE Digital (Documento Nacional do Estudante – UNE / UBES)
-- **Descrição**: Aplicativo oficial em âmbito nacional para emissão de carteira de identificação estudantil digital regulamentada por lei.
-- **Website**: [DNE Digital](https://www.documentodoestudante.com.br/)
-- **Nível de concorrência**: Concorrente Intermediário
-
-### 2.5 ClipEscola – Módulo Portaria e Saída
-- **Descrição**: Plataforma privada de comunicação escolar que possui funcionalidades para controle de entrada/saída, portaria e liberação de alunos por QR Code ou aprovação de responsáveis.
-- **Website**: [ClipEscola](https://www.clipescola.com/)
-- **Nível de concorrência**: Concorrente Intermediário
-
-### 2.6 SchoolGuard / Controle de Catraca Escolar
-- **Descrição**: Sistemas comerciais de controle de acesso físico (catracas e biometria/QR Code) voltados para segurança patrimonial e registro de fluxo em instituições educacionais.
-- **Website**: [SchoolGuard / Soluções de Portaria](https://www.schoolguard.com/)
-- **Nível de concorrência**: Concorrente Intermediário
-
-### 2.7 StarResident / Gestão de Moradias Universitárias
-- **Descrição**: Software especializado na gestão de residências estudantis universitárias (alojamentos), controlando ocupação, permissões de acesso e horários de recolhimento.
-- **Website**: [StarResident / Housing Management](https://www.starresident.com/)
-- **Nível de concorrência**: Concorrente Menor
-
-### 2.8 carteirinha.com (Soluções Genéricas de Identificação Digital)
-- **Descrição**: Plataforma privada SaaS para emissão de carteirinhas digitais institucionais personalizadas para escolas, faculdades e clubes.
-- **Website**: [Carteirinha.com](https://www.carteirinha.com/)
-- **Nível de concorrência**: Concorrente Menor
+Este documento compara o sistema **Carteira do Estudante Digital (IFPE Campus Belo Jardim)** com soluções similares utilizadas em instituições de ensino e eventos, destacando os diferenciais já entregues e operacionais nesta etapa da **Unidade 2**.
 
 ---
 
-## 3. Análise Comparativa
+## 1. Soluções Similares Avaliadas
 
-### 3.1 Funcionalidades
-
-| Funcionalidade | Nosso Sistema | SUAP | SIGAA Mobile | DNE Digital | ClipEscola | SchoolGuard | StarResident | carteirinha.com |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| Carteira digital institucional (Internos e Externos) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
-| Controle de fluxo na portaria (Entrada/Saída) | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ |
-| Módulo específico para estudante **Interno/Residente** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ |
-| Histórico de saídas e monitoramento de fluxo | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ |
-| Notificações em tempo real (Portaria/Coordenação) | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ |
-| Interface moderna e responsiva (Web e Mobile) | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | ✅ |
-
-### 3.2 Experiência do Usuário
-
-- **Nosso Sistema**: Moderno, intuitivo e centralizado. Atende perfeitamente ao estudante externo como documento digital ágil, enquanto entrega uma interface operacional rápida para a portaria gerenciar os estudantes internos.
-- **SUAP**: Funcional e familiar no contexto institucional dos IFs, porém estático e sem recursos operacionais de controle de portaria ou residência.
-- **SIGAA Mobile**: Útil para identificação visual básica, mas com navegação burocrática e sem controle de fluxo estudantil.
-- **DNE Digital**: Interface moderna focada no estudante, mas restrita apenas à verificação de meia-entrada cultural/evento.
-- **ClipEscola**: Excelente experiência mobile, porém com excesso de funcionalidades voltadas para escolas particulares e pais, poluindo o uso acadêmico.
-- **SchoolGuard**: Interface voltada estritamente para segurança patrimonial/hardware, com baixa usabilidade para gestão estudantil.
-- **StarResident**: Robusto para regras de moradia, mas complexo, engessado e com design visual defasado.
-- **carteirinha.com**: Fácil emissão de carteirinhas, porém limita-se ao aspecto estático/visual, sem inteligência de controle de acesso.
-
-### 3.3 Preços
-
-| Concorrente | Preço / Modelo de Custo |
-|---|---|
-| **Nosso Sistema** | **Gratuito (Institucional / Open-Source)** |
-| SUAP | Gratuito (Uso interno dos IFs) |
-| SIGAA Mobile | Gratuito para alunos (Licenciamento institucional) |
-| DNE Digital | Pago por emissão (Taxa do estudante + frete) |
-| ClipEscola | Pago (Mensalidade SaaS por aluno / Escola) |
-| SchoolGuard | Pago (Licenciamento de software + Hardware de catraca) |
-| StarResident | Pago (Assinatura corporativa em dólar/euro) |
-| carteirinha.com | Pago (Plano mensal por volume de carteiras ativas) |
+| Solução | Descrição Resumida | Pontos Fortes | Limitações para o Contexto do IFPE Belo Jardim |
+| :--- | :--- | :--- | :--- |
+| **Controle Manual / Planilhas e Crachás Físicos** | Conferência visual de listas impressas ou carteirinhas plásticas na portaria. | Baixo custo inicial; dispensa dispositivo eletrônico. | Sem registro automático de horários, vulnerável a falsificação/empréstimo, filas na portaria e retrabalho na auditoria. |
+| **Carteirinha Estudantil Tradicional (DNE / UNE / CIE)** | Documento padronizado físico ou app de meia-entrada estudantil. | Reconhecimento nacional para benefícios culturais/transporte. | Não integra com a base acadêmica do campus, não controla entrada/saída de internos na portaria e possui custo de emissão por estudante. |
+| **Sistemas Comerciais de Catraca Biométrica / RFID** | Hardware proprietário (catracas físicas, cartões RFID ou biometria) integrado a ERP escolar. | Alta velocidade em portarias com infraestrutura elétrica e física dedicada. | Alto custo de aquisição/manutenção de catracas e cartões, dependência de fornecedor (*vendor lock-in*) e baixa flexibilidade para customização institucional. |
+| **Aplicativos Nativos Fechados de Gestão Acadêmica** | Módulos de carteira digital embutidos em sistemas acadêmicos proprietários. | Integração nativa com o ERP educacional contratado. | Exigem instalação de app nativo nas lojas (Android/iOS), raramente oferecem leitor web instantâneo para a portaria e têm pouca transparência de segurança/código. |
 
 ---
 
-## 4. Pontos Fortes e Fracos
+## 2. Comparativo Direto com a Solução Entregue (Unidade 2)
 
-### 4.1 Nosso Sistema
-- **Pontos Fortes**: Unifica a identificação digital de toda a comunidade discente (estudantes internos e externos) em uma única plataforma gratuita, somando um módulo operacional e automatizado de controle de portaria e recolhimento exclusivo para os alunos internos.
-- **Pontos Fracos**: Ainda em fase de desenvolvimento inicial (MVP).
-
-### 4.2 SUAP
-- **Pontos Fortes**: Alta confiabilidade, base de alunos já cadastrada na instituição.
-- **Pontos Fracos**: Não possui módulo para controle de portaria ou gestão de saídas de residência estudantil.
-
-### 4.3 SIGAA Mobile
-- **Pontos Fortes**: Ampla adoção em universidades federais e QR Code nativo.
-- **Pontos Fracos**: Sistema pesado, sem rastreabilidade de entrada/saída ou comunicação com a segurança do campus.
-
-### 4.4 DNE Digital
-- **Pontos Fortes**: Validade nacional legal e aplicativo fluido.
-- **Pontos Fracos**: Custo financeiro para o estudante e total irrelevância para a segurança interna ou rotina do campus.
-
-### 4.5 ClipEscola
-- **Pontos Fortes**: Forte sistema de comunicação e notificações push em tempo real.
-- **Pontos Fracos**: Alto custo de licenciamento e fluxo pensado para Educação Infantil/Ensino Médio privado (relação escola-pais), não para alunos internos/universitários.
-
-### 4.6 SchoolGuard
-- **Pontos Fortes**: Controle físico rigoroso com integração a catracas.
-- **Pontos Fracos**: Custo elevado de hardware/instalação e falta de gestão pedagógica/assistência estudantil.
-
-### 4.7 StarResident
-- **Pontos Fortes**: Gestão detalhada de alojamentos e regras de moradia estudantil.
-- **Pontos Fracos**: Software estrangeiro, caro e com baixa flexibilidade de adaptação para a realidade dos institutos e universidades brasileiras.
-
-### 4.8 carteirinha.com
-- **Pontos Fortes**: Praticidade na customização visual e emissão rápida em massa.
-- **Pontos Fracos**: Ausência completa de fluxos de entrada, saída, aprovação ou segurança.
+| Critério | Controle Manual | Catracas / RFID Proprietários | Apps Nativos Fechados | **Carteira do Estudante IFPE** *(Estado Atual)* |
+| :--- | :---: | :---: | :---: | :---: |
+| **Acesso sem instalar app (Web Mobile-First)** | N/A | Não | Não | **Sim** (`/mobile/aluno` e `/mobile/leitor`) |
+| **Proteção contra print/clonagem (QR Dinâmico JWT)** | Não | Cartão físico clonável | Parcial (muitas vezes estático) | **Sim** (`qr_token` com expiração de `180s`) |
+| **Custo de licença / hardware dedicado** | Baixo | Alto | Médio/Alto | **Zero** (software livre Apache-2.0 em infraestrutura própria) |
+| **Importação em lote de planilhas acadêmicas** | Manual | Limitada/Proprietária | Depende de integração | **Sim** (Polars com validação estrita) |
+| **Auditoria de entrada/saída em tempo real** | Não | Sim | Parcial | **Sim** (`/admin/movimentacoes` e histórico na portaria) |
+| **Suporte multi-vínculo (Aluno, Professor, Servidor, Coordenação)** | Manual | Depende de cadastro | Geralmente só discentes | **Sim** (`TipoVinculo` nativo no modelo) |
 
 ---
 
-## 5. Oportunidades de Diferenciação
+## 3. Diferenciais Já Consolidados no Projeto
 
-- **Unificação Inteligente de Perfis**: Uma única carteira digital institucional para estudantes **internos e externos**, evitando a fragmentação de sistemas no campus.
-- **Controle de Fluxo Especializado para Internos**: Preencher a lacuna entre o sistema acadêmico padrão (estático) e os sistemas de segurança patrimonial, oferecendo controle de portaria ágil via QR Code sem filas.
-- **Rastreabilidade e Segurança Institucional**: Registro de histórico de saídas com notificações automáticas para a coordenação de assistência estudantil.
-- **Acessibilidade e Usabilidade Moderna**: Aplicação web/mobile responsiva, intuitiva e totalmente gratuita para a comunidade acadêmica do IFPE.
+1. **Zero fricção na portaria e para o estudante:** tanto a carteira quanto o leitor funcionam diretamente no navegador (sem exigir publicação ou download em lojas de aplicativos), com leitor QR rodando **WebAssembly local** (`/wasm/zxing_reader.wasm`) para evitar latência ou falhas de CDNs externas.
+2. **Segurança e autenticidade por design:** QR Codes dinâmicos assinados com JWT de vida curta impedem reuso de capturas de tela; sessões protegidas por cookies `HttpOnly`, RBAC em camadas, headers OWASP/CSP endurecidos e validação contínua por **Bandit**, **Ruff**, **Trivy**, **OWASP ZAP** e **OWASP pytm**.
+3. **Regra de negócio adaptada ao campus:** tratamento específico para estudantes internos (`is_interno`) na alternância automática de `SAIDA`/`ENTRADA` na portaria e suporte completo às modalidades de ensino do IFPE Belo Jardim (Integrado, Subsequente, Superior, Qualificação Profissional, Especialização Técnica e Pós-Graduação).
+4. **Independência de fornecedor e operação enxuta:** código aberto (`Apache-2.0`), conteinerizado e implantado em Oracle Cloud Free Tier com observabilidade leve (**Glances**, **Dozzle**, **Dockge**), backup automatizado (`backup_db.py`) e deploy com rollback automático.
 
-## 6. Conclusão
+---
 
-A análise evidencia que, embora existam excelentes soluções de identificação digital (como SUAP e DNE) e sistemas avançados de controle de portaria (como ClipEscola), **nenhuma ferramenta atual integra, de forma gratuita e fluida, a carteira digital de toda a comunidade discente ao controle de fluxo específico de estudantes internos/residentes**. 
+## 4. Oportunidades de Evolução Pós-Unidade 2
 
-O nosso sistema se posiciona exatamente nessa oportunidade de mercado: oferecer uma solução leve, segura, de código aberto e sob medida para o IFPE, unificando a identificação de alunos externos e internos enquanto entrega agilidade e controle operacional para a portaria do campus sem custos de licenciamento.
+- **Integração direta via API/LDAP com o sistema acadêmico oficial (SUAP/Q-Acadêmico)** para sincronização automática de matrículas sem upload manual de planilhas.
+- **Modo offline resiliente (PWA)** para exibição temporária de credencial em áreas do campus sem cobertura de rede.
+- **Evolução de concorrência no backend** (`AsyncSession` + rate limiting) conforme diagnóstico documentado em [`docs/load-test-report.md`](https://github.com/ifpebj-ti/carteira-estudante/blob/main/docs/load-test-report.md).
