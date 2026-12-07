@@ -14,7 +14,7 @@ Bem-vindo à documentação oficial do sistema **Carteira do Estudante Digital**
 ### Arquitetura, Dados e Operação
 - [[Documento de Arquitetura|Documento-de-Arquitetura]] — Stack tecnológica atual (`Next.js`, `FastAPI`, `PostgreSQL`, `uv`, `Docker`), módulos, fluxo de dados e integrações.
 - [[Documento de Modelagem de Dados|Documento-de-Modelagem-de-Dados]] — Modelo entidade-relacionamento (`pessoas`, `usuarios_sistema`, `movimentacoes`), enums e migrações via Alembic.
-- [[Guia de Execução, Configuração e Operação|Guia-de-Execucao]] — Passo a passo para subir o ambiente local e de produção via Docker Compose, migrações, seed e testes.
+- [[Guia de Execução, Configuração e Operação|Guia-de-Execucao-,-Configuração-e-Operação]] — Passo a passo para subir o ambiente local e de produção via Docker Compose, migrações, seed e testes.
 - [[Observabilidade e Monitoramento|Observabilidade-e-Monitoramento]] — Stack em produção na VM Oracle Cloud (**Glances**, **Dozzle** e **Dockge**) e justificativa técnica sobre tracing distribuído.
 
 ### Segurança e Qualidade
