@@ -1,4 +1,4 @@
-# Wiki — Carteira do Estudante Digital (IFPE Campus Belo Jardim)
+﻿# Wiki — Carteira do Estudante Digital (IFPE Campus Belo Jardim)
 
 Bem-vindo à documentação oficial do sistema **Carteira do Estudante Digital** do **IFPE Campus Belo Jardim** — solução web e mobile-first para identificação institucional e controle de entrada e saída na portaria do campus.
 
@@ -20,7 +20,7 @@ Bem-vindo à documentação oficial do sistema **Carteira do Estudante Digital**
 ### Segurança e Qualidade
 - [[Documento de Modelagem de Ameaças|Documento-de-Modelagem-de-Ameaças]] — Modelagem automatizada com **OWASP pytm**, ativos críticos, ameaças STRIDE e mitigações implementadas.
 - [[Guia de Boas Práticas de Desenvolvimento Seguro|Guia-de-Boas-Práticas-de-Desenvolvimento-Seguro]] — Diretrizes de autenticação, autorização (RBAC), validação de inputs/uploads, segredos, logs, dependências e ferramentas (`Ruff`, `Bandit`, `Trivy`, `OWASP ZAP`).
-- [[Estratégia de Testes|Estrategia-de-Testes]] — Pirâmide de testes, cobertura mínima (>70%), critérios pré-PR e execução com `Pytest` e `Vitest`.
+- [[Estratégia de Testes|Estrategia-de-Testes]] — Pirâmide de testes, cobertura mínima (>90%), critérios pré-PR e execução com `Pytest` e `Vitest`.
 
 ---
 

@@ -1,4 +1,4 @@
-# Guia de Execução, Configuração e Operação – Carteira Estudantil Web
+﻿# Guia de Execução, Configuração e Operação – Carteira Estudantil Web
 
 Este documento define o procedimento operacional padrão (POP) para o provisionamento e execução local do ecossistema da Carteira Estudantil Web IFPE. A arquitetura adota a conteinerização completa da aplicação para garantir o princípio de paridade entre desenvolvimento e produção, assegurando a padronização e reprodutibilidade do ambiente de forma isolada.
 
@@ -125,10 +125,10 @@ A inicialização e configuração do ciclo de vida dos contêineres exigirá um
 Para manter a conformidade com a esteira de integração contínua (`.github/workflows/ci.yml`), recomenda-se executar as validações de testes, lint e segurança em ambiente local antes de abrir um Pull Request:
 
 ### 5.1. Suíte de Testes e Cobertura do Backend (Pytest + uv)
-Execute os testes unitários e de integração do backend (a cobertura mínima exigida na esteira é de 70%):
+Execute os testes unitários e de integração do backend (a cobertura mínima exigida na esteira é de 90%):
 
 ```bash
-docker compose exec -T backend pytest --cov=app --cov-branch --cov-fail-under=70
+docker compose exec -T backend pytest --cov=app --cov-branch --cov-fail-under=90
 ```
 
 *(Caso execute localmente fora do Docker, a partir de `backend/`: `uv sync --locked` e `uv run pytest`.)*

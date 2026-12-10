@@ -1,4 +1,4 @@
-# Documento de Arquitetura
+﻿# Documento de Arquitetura
 
 Este documento descreve a arquitetura geral, a stack tecnológica, os módulos principais, o fluxo de dados e as integrações do sistema **Carteira do Estudante Digital — IFPE Campus Belo Jardim** no estado atual da **Unidade 2**.
 
@@ -84,7 +84,7 @@ flowchart TB
 | **Frontend** | Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript (`strict: true`), Tailwind CSS 4, `qrcode.react`, `@yudiel/react-qr-scanner` + `zxing-wasm` (WASM local), `lucide-react`. |
 | **Qualidade / Testes Frontend** | ESLint (`eslint-config-next`, `unused-imports`), Prettier, `tsc --noEmit`, Vitest + Testing Library + `@vitest/coverage-v8`. |
 | **Backend** | Python 3.11, FastAPI, Uvicorn, Pydantic v2, SQLAlchemy 2.x, `psycopg` 3, Alembic, Polars, PyArrow, OpenPyXL, Pillow, PyJWT, `pwdlib[bcrypt]`, Authlib, `boto3`. |
-| **Toolchain / Testes Backend** | `uv` (`pyproject.toml`, `uv.lock`), Ruff (`ruff check` / `ruff format`), Bandit (SAST), Pytest + `pytest-cov` (cobertura mínima 70%), Grafana k6 (carga). |
+| **Toolchain / Testes Backend** | `uv` (`pyproject.toml`, `uv.lock`), Ruff (`ruff check` / `ruff format`), Bandit (SAST), Pytest + `pytest-cov` (cobertura mínima 90%), Grafana k6 (carga). |
 | **Banco de Dados & Storage** | PostgreSQL 15 (`postgres:15-alpine`), OCI Object Storage (S3 API) com fallback `/static/photos`. |
 | **CI/CD & Segurança** | GitHub Actions (`ci.yml`, `release.yml`, `threat-model.yml`), GHCR (`linux/amd64`, `linux/arm64`), Trivy, OWASP ZAP (DAST), OWASP pytm, Dependabot, Semantic Release. |
 | **Operação & Observabilidade** | Docker / Docker Compose, Dockge, Glances, Dozzle, script `backup_db.py` (`pg_dump` + retenção + S3). |

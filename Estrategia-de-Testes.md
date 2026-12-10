@@ -1,4 +1,4 @@
-# Estratégia de Testes
+﻿# Estratégia de Testes
 
 Este documento define a estratégia de testes do sistema **Carteira do Estudante Digital (IFPE Campus Belo Jardim)**, detalhando o que é testado, os tipos de testes adotados, as metas de cobertura, os critérios obrigatórios antes de Pull Requests e como executar e interpretar os resultados.
 
@@ -37,8 +37,8 @@ Este documento define a estratégia de testes do sistema **Carteira do Estudante
 
 ## 3. Meta de Cobertura
 
-- **Meta mínima obrigatória do projeto:** **> 70%** de cobertura no código crítico (exigida automaticamente na pipeline de CI do backend com `--cov-fail-under=70`).
-- **Backend (`backend/pyproject.toml`):** cobertura monitorada via `pytest-cov` (`--cov=app --cov-branch`) com falha automática abaixo de **70%** e publicação de badges (`coverage-lines.svg` e `coverage-branches.svg`) no `README.md`.
+- **Meta mínima obrigatória do projeto:** **> 90%** de cobertura no código crítico (exigida automaticamente na pipeline de CI do backend com `--cov-fail-under=90`).
+- **Backend (`backend/pyproject.toml`):** cobertura monitorada via `pytest-cov` (`--cov=app --cov-branch`) com falha automática abaixo de **90%** e publicação de badges (`coverage-lines.svg` e `coverage-branches.svg`) no `README.md`.
 - **Frontend (`frontend/vitest.config.ts`):** cobertura monitorada via `@vitest/coverage-v8` (`statements: 99`, `branches: 98`, `functions: 99`, `lines: 99`, além de thresholds mínimos de `95%` em módulos críticos) e publicada como artefato `frontend-coverage` no GitHub Actions.
 
 ---
@@ -49,7 +49,7 @@ Conforme a proteção da branch `main` ([`docs/branch-protection.md`](https://gi
 
 1. **Backend:**
    - Lint/segurança estática: `ruff check .` e `bandit -r app/ -ll -ii`.
-   - Suíte completa (`pytest --cov=app --cov-branch --cov-fail-under=70`).
+   - Suíte completa (`pytest --cov=app --cov-branch --cov-fail-under=90`).
 2. **Frontend:**
    - Lint (`npm run lint`), tipagem estrita (`npm run typecheck` — `tsc --noEmit`) e testes com cobertura (`npm run test:coverage`).
 3. **Segurança e Build (CI):**
@@ -66,7 +66,7 @@ Com o ambiente ativo (`docker compose up -d db backend`):
 ```bash
 docker compose exec backend ruff check .
 docker compose exec backend bandit -r app/ -ll -ii
-docker compose exec -T backend pytest --cov=app --cov-branch --cov-fail-under=70
+docker compose exec -T backend pytest --cov=app --cov-branch --cov-fail-under=90
 ```
 
 *(Localmente na pasta `backend/` com `uv`: `uv sync --locked` e `uv run pytest`.)*
@@ -94,7 +94,7 @@ docker run --rm --network host --env-file .env -i grafana/k6 run - < backend/tes
 ## 6. Como Ler os Resultados
 
 - **Pytest (`backend`):**
-  - Ao final da execução, o terminal exibe o total de testes (`passed`/`failed`) e a tabela de cobertura por módulo com a coluna `Missing` (linhas não cobertas) e o percentual total (`TOTAL`). Se ficar abaixo de `70%`, o comando encerra com erro (`FAIL Required test coverage of 70% not reached`).
+  - Ao final da execução, o terminal exibe o total de testes (`passed`/`failed`) e a tabela de cobertura por módulo com a coluna `Missing` (linhas não cobertas) e o percentual total (`TOTAL`). Se ficar abaixo de `90%`, o comando encerra com erro (`FAIL Required test coverage of 90% not reached`).
   - No CI, o arquivo `coverage.xml` alimenta os badges **Coverage Lines** e **Coverage Branches** exibidos no `README.md`.
 - **Vitest (`frontend`):**
   - O terminal exibe cada arquivo `.test.ts/.test.tsx` aprovado/reprovado e a tabela `Coverage report from v8` (`% Stmts`, `% Branch`, `% Funcs`, `% Lines` e `Uncovered Line #s`).
