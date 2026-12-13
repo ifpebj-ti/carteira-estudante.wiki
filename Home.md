@@ -18,7 +18,7 @@ Bem-vindo à documentação oficial do sistema **Carteira do Estudante Digital**
 - [[Observabilidade e Monitoramento|Observabilidade-e-Monitoramento]] — Stack em produção na VM Oracle Cloud (**Glances**, **Dozzle** e **Dockge**) e justificativa técnica sobre tracing distribuído.
 
 ### Segurança e Qualidade
-- [[Guia de Segurança e Privacidade|Guia-de-Seguranca-e-Privacidade]] — Inventário de dados pessoais (PII), perfis de acesso (RBAC), minimização, proteção anti-IDOR e diretrizes de conformidade com a LGPD.
+- [[Guia de Segurança e Privacidade|Guia-de-Segurança-e-Privacidade]] — Inventário de dados pessoais (PII), perfis de acesso (RBAC), minimização, proteção anti-IDOR e diretrizes de conformidade com a LGPD.
 - [[Documento de Modelagem de Ameaças|Documento-de-Modelagem-de-Ameaças]] — Modelagem automatizada com **OWASP pytm**, ativos críticos, ameaças STRIDE e mitigações implementadas.
 - [[Guia de Boas Práticas de Desenvolvimento Seguro|Guia-de-Boas-Práticas-de-Desenvolvimento-Seguro]] — Diretrizes de autenticação, autorização (RBAC), validação de inputs/uploads, segredos, logs, dependências e ferramentas (`Ruff`, `Bandit`, `Trivy`, `OWASP ZAP`).
 - [[Estratégia de Testes|Estrategia-de-Testes]] — Pirâmide de testes, cobertura mínima (>90%), critérios pré-PR e execução com `Pytest` e `Vitest`.
