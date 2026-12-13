@@ -1,6 +1,6 @@
-﻿# Guia de Execução, Configuração e Operação – Carteira Estudantil Web
+# Guia de Execução, Configuração e Operação – Carteira Estudantil Web
 
-Este documento define o procedimento operacional padrão (POP) para o provisionamento e execução local do ecossistema da Carteira Estudantil Web IFPE. A arquitetura adota a conteinerização completa da aplicação para garantir o princípio de paridade entre desenvolvimento e produção, assegurando a padronização e reprodutibilidade do ambiente de forma isolada.
+Este documento define o procedimento operacional padrão (POP) para o provisionamento local e para a operação/deploy em produção na VM da Oracle Cloud do sistema **Carteira Estudantil Web IFPE**. A arquitetura adota conteinerização completa para garantir paridade entre desenvolvimento e produção, com imagens versionadas e implantação automatizada.
 
 ## 1. Requisitos de Infraestrutura
 
@@ -46,10 +46,11 @@ ENVIRONMENT=development
 SEED_DEFAULT_PASSWORD=sua_senha_local_de_teste
 API_PORT=8000
 
-# Autenticação JWT e OAuth2 Google (OAuth opcional em dev local)
+# Autenticação JWT, Proxy e OAuth2 Google (OAuth opcional em dev local)
 SECRET_KEY=gerar_uma_chave_aleatoria_em_producao
 ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=30
+TRUSTED_PROXY_HOSTS=127.0.0.1
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 
@@ -67,6 +68,13 @@ S3_SECRET_ACCESS_KEY=
 S3_BUCKET_NAME=
 S3_REGION=sa-saopaulo-1
 S3_PUBLIC_BASE_URL=
+
+# Observabilidade e Plataforma de Gerenciamento na VM (opcionais)
+LOG_FORMAT=json
+OTEL_SERVICE_NAME=carteira-estudante-backend
+OTEL_EXPORTER_OTLP_ENDPOINT=
+DOCKGE_PORT=5001
+DOCKGE_STACKS_DIR=/opt/stacks
 ```
 
 ## 3. Orquestração e Deploy Local
@@ -104,15 +112,13 @@ Contas criadas pelo seed (login manual na tela inicial `/` com a senha definida 
 A inicialização e configuração do ciclo de vida dos contêineres exigirá um breve período durante a primeira execução. Para validar a integridade operacional da arquitetura, proceda com as seguintes verificações nos respectivos endereços:
 
 ### 4.1. Verificação da API e Banco de Dados (Backend)
-**Health Check de Integração:** Acesse `http://localhost:8000/health`. A resposta deve validar o tráfego HTTP e a comunicação ativa do SQLAlchemy com o PostgreSQL:
+**Health Check de Integração:** Acesse `http://localhost:8000/health`. A resposta sanitizada confirma a comunicação do FastAPI com o PostgreSQL (`SELECT 1`):
 ```json
 {
-  "status": "ok",
-  "database": "connected",
-  "message": "API e banco de dados operando normalmente."
+  "status": "ok"
 }
 ```
-**Documentação da API (Swagger UI):** Acesse `http://localhost:8000/docs`. A interface apresentará o mapeamento interativo dos endpoints expostos no sistema.
+**Documentação da API (Swagger UI):** Acesse `http://localhost:8000/docs` em ambiente de desenvolvimento (`ENVIRONMENT=development`). Em produção (`ENVIRONMENT=production`), `/docs`, `/redoc` e `/openapi.json` ficam desabilitados por hardening de superfície.
 
 ### 4.2. Verificação da Interface Web (Frontend)
 **Renderização do Client:** Acesse `http://localhost:3000`. O servidor Next.js deve apresentar a interface de login da aplicação corretamente, confirmando a ausência de falhas na porta configurada.
@@ -169,4 +175,69 @@ A tabela a seguir consolida os comandos operacionais fundamentais para a adminis
 | `docker compose exec db psql -U postgres -d carteira_estudantil` | Acessa o console interativo do SGBD PostgreSQL diretamente no contêiner do banco de dados. |
 | `docker compose down -v` | Remove os contêineres e as redes virtuais, além de destruir permanentemente os volumes de dados (Hard Reset). |
 
-> Para procedimentos de produção (deploy via `docker-compose.prod.yml`), rotina de backup/restauração e rollback, consulte os documentos específicos na pasta `docs/` do repositório (`docs/database-backup.md` e `docs/rollback.md`).
+> Para procedimentos detalhados de backup/restauração e rollback, consulte [`docs/database-backup.md`](https://github.com/ifpebj-ti/carteira-estudante/blob/main/docs/database-backup.md) e [`docs/rollback.md`](https://github.com/ifpebj-ti/carteira-estudante/blob/main/docs/rollback.md).
+
+---
+
+## 7. Operação e Deploy em Produção na VM (Oracle Cloud IaaS)
+
+Em produção, o sistema executa em uma instância **VM na Oracle Cloud** utilizando o manifesto [`docker-compose.prod.yml`](https://github.com/ifpebj-ti/carteira-estudante/blob/main/docker-compose.prod.yml), com imagens publicadas no **GHCR** (`ghcr.io/ifpebj-ti/carteira-backend:${IMAGE_TAG}` e `ghcr.io/ifpebj-ti/carteira-frontend:${IMAGE_TAG}`).
+
+### 7.1 Topologia de Serviços e Segurança de Rede na VM
+- **Aplicação (`docker-compose.prod.yml`):**
+  - `carteira_db_prod` (`postgres:15-alpine`): volume persistente `postgres_data_prod`, **sem exposição de porta pública** no host.
+  - `carteira_backend_prod`: `ENVIRONMENT=production`, vinculado apenas em `127.0.0.1:8000:8000`.
+  - `carteira_frontend_prod`: vinculado apenas em `127.0.0.1:3000:3000`.
+- **Proxy Reverso e SSL/TLS:** o tráfego externo HTTPS (`api.carteira-ifpebj.me` / domínio da aplicação) é terminado pelo **OpenResty / Nginx** ([`infra/openresty/api.carteira-ifpebj.me.conf`](https://github.com/ifpebj-ti/carteira-estudante/blob/main/infra/openresty/api.carteira-ifpebj.me.conf), com configuração equivalente em [`infra/caddy/Caddyfile`](https://github.com/ifpebj-ti/carteira-estudante/blob/main/infra/caddy/Caddyfile)) usando certificados Let's Encrypt.
+  - O proxy encaminha `X-Forwarded-For`, `X-Forwarded-Proto` e `X-Request-ID` validados pelo backend conforme `TRUSTED_PROXY_HOSTS`.
+  - O endpoint `/metrics` do Prometheus é **bloqueado externamente com HTTP `403 Forbidden`**, permitindo raspagem apenas pela rede interna/loopback.
+
+### 7.2 Deploy Automatizado via CI/CD (`deploy-prod`)
+Após a aprovação dos checks e publicação das imagens multi-arquitetura (`linux/amd64`, `linux/arm64`) em `.github/workflows/ci.yml`, o job `deploy-prod` conecta-se via SSH (`appleboy/ssh-action`) em `~/carteira-estudante` na VM e executa:
+1. Lê a tag anterior em `.last_deployed_tag` (`PREVIOUS_TAG`).
+2. Executa `docker compose -f docker-compose.prod.yml pull` e `up -d --remove-orphans` com `IMAGE_TAG`.
+3. Aplica migrações com `docker compose -f docker-compose.prod.yml exec -T backend alembic upgrade head` (se falhar, aciona rollback imediato para `PREVIOUS_TAG`).
+4. Executa healthcheck por até 15 tentativas (`http://localhost:8000/health` retornando `"status":"ok"` e `http://localhost:3000`).
+5. Em caso de sucesso, grava a nova tag em `.last_deployed_tag` e limpa imagens antigas (`docker image prune -f`); em caso de falha, restaura automaticamente `PREVIOUS_TAG`.
+
+### 7.3 Plataforma de Gerenciamento e Stack de Observabilidade na VM
+As ferramentas auxiliares da VM rodam ligadas apenas à interface de loopback (`127.0.0.1`) ou em rede local controlada (acessíveis via túnel SSH):
+
+- **Gerenciamento de Stacks (`docker-compose.infra.yml`):** **Dockge** (`carteira_dockge`) na porta `127.0.0.1:5001` (configurável por `DOCKGE_PORT` e `DOCKGE_STACKS_DIR`).
+  ```bash
+  sudo docker compose -f docker-compose.infra.yml up -d
+  ```
+- **Monitoramento e Logs (`docker-compose.observability.yml`):**
+  - **Glances** (`carteira_glances`, `network_mode: host`): métricas de CPU, memória, disco, rede e contêineres da VM.
+  - **Dozzle** (`carteira_dozzle`, `127.0.0.1:8080`): visualização de logs dos contêineres em tempo real.
+  ```bash
+  sudo docker compose -f docker-compose.observability.yml up -d
+  ```
+- **Telemetria na API (`backend/app/core/observability.py`):** métricas Prometheus em `/metrics`, logs HTTP estruturados em JSON (`LOG_FORMAT=json` com `X-Request-ID`) e exportação OTLP opcional quando `OTEL_EXPORTER_OTLP_ENDPOINT` estiver configurado.
+
+### 7.4 Comandos Rápidos de Operação Manual na VM (SSH)
+
+```bash
+cd ~/carteira-estudante
+
+# 1. Verificar versão atualmente implantada e status dos contêineres
+cat .last_deployed_tag
+sudo docker compose -f docker-compose.prod.yml ps
+
+# 2. Subir ou atualizar manualmente para uma tag específica (ex.: 0.15.0)
+export IMAGE_TAG="0.15.0"
+sudo IMAGE_TAG="${IMAGE_TAG}" docker compose -f docker-compose.prod.yml pull
+sudo IMAGE_TAG="${IMAGE_TAG}" docker compose -f docker-compose.prod.yml up -d
+sudo IMAGE_TAG="${IMAGE_TAG}" docker compose -f docker-compose.prod.yml exec -T backend alembic upgrade head
+
+# 3. Validar saúde após operação manual
+curl -fsS http://localhost:8000/health
+curl -I http://localhost:3000
+
+# 4. Rollback manual para a última tag estável registrada
+PREVIOUS_TAG="$(cat .last_deployed_tag)"
+sudo IMAGE_TAG="${PREVIOUS_TAG}" docker compose -f docker-compose.prod.yml pull
+sudo IMAGE_TAG="${PREVIOUS_TAG}" docker compose -f docker-compose.prod.yml up -d
+```
+
+> Para detalhes de restauração de backups e evidências de rollback testado em homologação, consulte [`docs/database-backup.md`](https://github.com/ifpebj-ti/carteira-estudante/blob/main/docs/database-backup.md) e [`docs/rollback.md`](https://github.com/ifpebj-ti/carteira-estudante/blob/main/docs/rollback.md).
