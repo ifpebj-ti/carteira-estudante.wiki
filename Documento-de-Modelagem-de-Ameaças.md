@@ -18,19 +18,19 @@ A cada *push* ou *Pull Request* para a branch `main`, o workflow [`.github/workf
 
 | Ativo | Sensibilidade | Impacto em caso de comprometimento |
 | :--- | :---: | :--- |
-| **Chave secreta JWT (`SECRET_KEY`)** | Crítica | Forja de sessões administrativas e de QR Codes dinâmicos. |
+| **Chave secreta JWT (`SECRET_KEY`), `token_version` e `card_version`** | Crítica | Forja de sessões administrativas, reutilização de tokens revogados no logout ou uso de vias impressas antigas da carteira. |
 | **Credenciais e hashes de senha (`senha_hash`)** | Crítica | Acesso não autorizado a contas de titulares, porteiros e administradores. |
 | **Dados pessoais dos titulares (CPF, e-mail, matrícula, foto, data de nascimento)** | Alta (LGPD) | Exposição indevida de dados pessoais e acadêmicos. |
 | **Histórico de movimentações (`movimentacoes`)** | Média/Alta | Adulteração de registros de entrada/saída ou rastreamento não autorizado. |
-| **Disponibilidade da API e do PostgreSQL** | Alta | Indisponibilidade na portaria durante horários de pico de entrada/saída. |
+| **Disponibilidade da API, PostgreSQL e Telemetria (`/metrics`)** | Alta | Indisponibilidade na portaria durante horários de pico ou exposição interna de métricas. |
 
 ---
 
 ## 3. Fronteiras de Confiança (Trust Boundaries)
 
-1. **Internet Pública → Proxy Reverso (HTTPS/SSL):** tráfego dos navegadores mobile/desktop até a VM Oracle Cloud.
-2. **Rede Docker Privada:** comunicação interna entre `frontend` (`:3000`), `backend` (`:8000`) e `db` (`:5432`, sem exposição da porta do banco em produção).
-3. **Backend → Serviços Externos:** Google OAuth2 (autenticação institucional) e OCI Object Storage S3-compatível (armazenamento de fotos).
+1. **Internet Pública → Proxy Reverso (OpenResty/Nginx e Caddy com SSL/TLS):** tráfego HTTPS externo até a VM Oracle Cloud, com validação de `X-Forwarded-*` restrita a `TRUSTED_PROXY_HOSTS` e bloqueio externo `403` para `/metrics`.
+2. **Rede Docker Privada e Loopback (`127.0.0.1`):** comunicação interna entre `frontend` (`:3000`), `backend` (`:8000`) e `db` (`:5432`, sem exposição pública do PostgreSQL), além de ferramentas auxiliares (`Dockge`, `Dozzle`) isoladas na interface de loopback.
+3. **Backend → Serviços Externos:** Google OAuth2 (autenticação institucional com domínio validado) e OCI Object Storage S3-compatível (armazenamento privado/controlado de fotos).
 
 ---
 
@@ -38,19 +38,22 @@ A cada *push* ou *Pull Request* para a branch `main`, o workflow [`.github/workf
 
 | Categoria STRIDE | Ameaça Identificada | Impacto | Mitigações Implementadas no Sistema |
 | :--- | :--- | :---: | :--- |
-| **Spoofing** | Uso de print/captura de tela de QR Code antigo na portaria | Alto | `qr_token` JWT dinâmico (`HS256`, TTL de `180s`) gerado por `qr_crypto_service.py`, renovado automaticamente em `/mobile/aluno`. Rejeição explícita de tokens de sessão (`account_type`/`role`/`perfil`) no endpoint `/scan`. |
-| **Spoofing / XSS** | Roubo de token de sessão via JavaScript (`localStorage`) | Alto | Token armazenado exclusivamente em cookie `HttpOnly` (`access_token`) com `SameSite=Lax` e `Secure=True` em produção; remoção de leituras legadas de `localStorage.getItem("token")`. |
-| **Tampering / XSS** | Injeção de scripts maliciosos ou clickjacking no frontend | Alto | `Content-Security-Policy` sem `'unsafe-eval'` em produção e sem CDNs não utilizadas, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` e `poweredByHeader: false` (`next.config.js`). |
-| **Elevation of Privilege / IDOR** | Titular ou porteiro acessando endpoints ou dados de terceiros | Alto | Controle RBAC no backend (`RoleChecker`, `get_current_user`, `get_current_person`, `verify_person_read_access`, `verify_photo_upload_access`) e isolamento de rotas em `frontend/proxy.ts`. |
-| **Tampering / DoS (Uploads)** | Envio de arquivos gigantes, corrompidos, *Zip Bomb* (XLSX) ou *Decompression Bomb* (imagem) | Alto | Leitura em chunks com teto (`read_upload_file_with_limit`: 5 MB fotos / 10 MB planilhas), validação de magic bytes e descompressão segura em `core/upload.py`, validação Pillow (`verify()` + `load()`, máx. `25_000_000` pixels) e teto de `5000` linhas via Polars (`infer_schema=False`). |
-| **Information Disclosure** | Vazamento de dados em logs, cache ou headers de resposta | Médio/Alto | Headers `Cache-Control: no-store, no-cache, must-revalidate` nas rotas da API, `X-Powered-By` desativado, bloqueio do `seed_db.py` em produção e remoção de senhas hardcoded (uso de `SEED_DEFAULT_PASSWORD` e `secrets.token_urlsafe` no CI/seed). |
-| **Supply Chain / Vulnerabilidades** | Uso de bibliotecas ou imagens Docker com CVEs conhecidas | Alto | Migração de `python-jose` para `PyJWT`, lockfiles (`uv.lock` e `package-lock.json`), **Dependabot** diário, **Bandit** (SAST), **Ruff** (regras `S`), **Trivy** (`CRITICAL,HIGH` bloqueante) e **OWASP ZAP** (DAST autenticado) no CI. |
-| **Denial of Service** | Saturação de CPU (`bcrypt`) e pool de conexões no pico | Médio/Alto | Mapeado em [`docs/load-test-report.md`](https://github.com/ifpebj-ti/carteira-estudante/blob/main/docs/load-test-report.md); recomendações priorizadas (pool tuning / `AsyncSession` e rate limiting no login). |
+| **Spoofing** | Reutilização de print ou QR Code de outra via na portaria | Alto | QR Code `dynamic` com TTL de `180s` e identificador único (`jti`) **consumido na primeira leitura** (anti-replay); QR `printed` vinculado a `card_version` revogável via `POST /{matricula}/reissue-card`; validação estrita `status == True` e `status_matricula == "Ativo"`; rejeição de tokens de sessão (`account_type`/`role`/`perfil`) no `/scan`. |
+| **Spoofing / XSS** | Roubo ou reutilização de token de sessão após logout | Alto | Token gravado exclusivamente em cookie `HttpOnly` (`access_token`) com `SameSite=Lax` e `Secure=True` em produção; remoção de `localStorage`; limpeza simétrica de cookies e **revogação server-side** via incremento de `token_version` em `/api/v1/auth/logout`. |
+| **Spoofing / Enumeração** | Força bruta ou enumeração de usuários no login e proxy spoofing | Alto | **Rate limiting (`slowapi`)** (`5/minute` no login/OAuth, `30/minute` em `/{matricula}` -> HTTP `429`); **timing equalizer** (`DUMMY_PASSWORD_HASH`) e limite de `72` bytes no `bcrypt`; `ProxyHeadersMiddleware` (camada externa LIFO) aceitando apenas `TRUSTED_PROXY_HOSTS`. |
+| **Tampering / XSS** | Injeção de scripts maliciosos ou clickjacking no frontend | Alto | `Content-Security-Policy` sem `'unsafe-eval'` em produção e sem CDNs não utilizadas, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `poweredByHeader: false` (`next.config.js`) e `strict: true` no TypeScript. |
+| **Elevation of Privilege / IDOR** | Titular ou porteiro acessando endpoints ou dados de terceiros | Alto | Controle RBAC no backend (`RoleChecker`, `get_current_user`, `get_current_person`, `verify_person_read_access`, `verify_photo_upload_access`), uso exclusivo de rotas `/me` (`/auth/pessoa/me` e `/pessoas/me/printed-qr`) na carteira do titular sem matrícula na URL, e isolamento de rotas em `frontend/proxy.ts`. |
+| **Tampering / DoS (Uploads)** | Envio de arquivos gigantes, corrompidos, *Zip Bomb* (XLSX) ou *Decompression Bomb* (imagem) | Alto | Leitura em streaming com teto (`read_upload_file_with_limit`: 5 MB fotos / 10 MB planilhas), validação de magic bytes e descompressão segura em `core/upload.py`, validação Pillow (`verify()` + `load()`, máx. `25_000_000` pixels) e teto de `5000` linhas via Polars (`infer_schema=False`). |
+| **Information Disclosure** | Vazamento de dados em logs, `/health`, `/docs`, cache ou `/metrics` | Médio/Alto | Desativação de `/docs`, `/redoc` e `/openapi.json` em produção; `/health` sanitizado (`{"status":"ok"}`/`{"status":"error"}`); `Cache-Control: no-store`; logs JSON usando template de rota e validação de `X-Request-ID` contra *log injection*; bloqueio externo `403` de `/metrics` no OpenResty/Caddy; `ScanResponse` e `PessoaMovimentacaoResponse` minimizados (LGPD). |
+| **Supply Chain / Vulnerabilidades** | Uso de bibliotecas ou imagens Docker com CVEs conhecidas | Alto | Migração de `python-jose` para `PyJWT`, lockfiles (`uv.lock` e `package-lock.json`), **Dependabot**, **Bandit** (SAST), **Ruff** (regras `S`), **Trivy** (`CRITICAL,HIGH` bloqueante) e **OWASP ZAP** (DAST autenticado) no CI. |
+| **Denial of Service** | Saturação de CPU (`bcrypt`), paginação ilimitada ou pool de conexões no pico | Médio/Alto | Paginação limitada em `GET /api/v1/pessoas` (`1 <= limit <= 200`); `slowapi` ativo em produção; testes de carga documentados em [`docs/load-test-report.md`](https://github.com/ifpebj-ti/carteira-estudante/blob/main/docs/load-test-report.md) (com cenários até 1.000 VUs e inclusão do `/movimentacao/scan`). |
 
 ---
 
 ## 5. Riscos Residuais e Evoluções Planejadas
 
-- **Rate limiting no login:** ainda não há middleware de limitação de taxa por IP em `/api/v1/auth/login`; mitigação planejada via proxy reverso ou `slowapi` (conforme `docs/load-test-report.md`).
-- **Troca ativa e recuperação de senha:** fluxo pendente de implementação completa entre backend e frontend conforme previsto nos controles de segurança da disciplina.
-- **LGPD em interfaces administrativas:** recomenda-se avaliar mascaramento parcial de CPF nas listagens administrativas e página dedicada de aviso de privacidade.
+Na entrega da **Unidade 2**, foram endereçados os riscos críticos previamente mapeados (*rate limiting* via `slowapi`, revogação de sessão no logout via `token_version`, anti-replay no QR Code dinâmico, endurecimento de `/docs` e `/health` em produção, paginação limitada e publicação do [[Guia de Segurança e Privacidade|Guia-de-Seguranca-e-Privacidade]]). Permanecem apenas os seguintes riscos residuais monitorados:
+
+- **Saturação de pool de conexões em carga extrema (>150–169 VUs simultâneas):** conforme diagnosticado em [`docs/load-test-report.md`](https://github.com/ifpebj-ti/carteira-estudante/blob/main/docs/load-test-report.md), a execução síncrona com 1 worker Uvicorn e `QueuePool` padrão (15 conexões) atinge o limite em picos sintéticos extremos; mitigado em uso normal pelo rate limiting e planejado para evolução futura com `AsyncSession` e múltiplos workers.
+- **Recuperação self-service de senha:** o placeholder `"Esqueceu a senha?"` sem backend foi removido da interface de login para evitar superfície enganosa; a recuperação/acesso alternativo ocorre via **Google SSO institucional** ou suporte administrativo.
+- **Mascaramento adicional de CPF em listagens administrativas:** embora as rotas administrativas sejam restritas ao perfil `ADMIN`, pode-se adotar mascaramento parcial progressivo nas tabelas de gestão como defesa em profundidade adicional.
