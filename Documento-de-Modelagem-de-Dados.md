@@ -23,7 +23,7 @@ erDiagram
         date data_nascimento
         string status_matricula
         boolean is_interno
-        string email UK_LOWER
+        string email UK "unique lower(email)"
         string senha_hash
         string foto_url
         string qr_code_hash UK
@@ -59,8 +59,8 @@ erDiagram
 
     USED_QR_TOKENS {
         string jti PK
-        int pessoa_id IDX
-        timestamptz expires_at IDX
+        int pessoa_id "index"
+        timestamptz expires_at "index"
         timestamptz used_at
     }
 ```
