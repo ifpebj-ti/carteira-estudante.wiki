@@ -201,15 +201,20 @@ Após a aprovação dos checks e publicação das imagens multi-arquitetura (`li
 5. Em caso de sucesso, grava a nova tag em `.last_deployed_tag` e limpa imagens antigas (`docker image prune -f`); em caso de falha, restaura automaticamente `PREVIOUS_TAG`.
 
 ### 7.3 Plataforma de Gerenciamento e Stack de Observabilidade na VM
-As ferramentas auxiliares da VM rodam ligadas apenas à interface de loopback (`127.0.0.1`) ou em rede local controlada (acessíveis via túnel SSH):
+As ferramentas auxiliares da VM rodam ligadas apenas à interface de loopback (`127.0.0.1`) ou em rede local controlada (acessíveis exclusivamente via túnel SSH):
 
 - **Gerenciamento de Stacks (`docker-compose.infra.yml`):** **Dockge** (`carteira_dockge`) na porta `127.0.0.1:5001` (configurável por `DOCKGE_PORT` e `DOCKGE_STACKS_DIR`).
   ```bash
   sudo docker compose -f docker-compose.infra.yml up -d
   ```
+  **Acesso seguro via Túnel SSH (a partir da máquina do operador):**
+  ```bash
+  ssh -N -L 5001:127.0.0.1:5001 <ORACLE_USERNAME>@<ORACLE_HOST>
+  ```
+  Após abrir o túnel, acesse **`http://127.0.0.1:5001`** no navegador local sem expor a porta `5001` à internet pública. *(Se espelhar evidências visuais nesta página da Wiki, anexe aqui o print do túnel ativo / painel do Dockge.)*
 - **Monitoramento e Logs (`docker-compose.observability.yml`):**
   - **Glances** (`carteira_glances`, `network_mode: host`): métricas de CPU, memória, disco, rede e contêineres da VM.
-  - **Dozzle** (`carteira_dozzle`, `127.0.0.1:8080`): visualização de logs dos contêineres em tempo real.
+  - **Dozzle** (`carteira_dozzle`, `127.0.0.1:8080`): visualização de logs dos contêineres em tempo real (acessível também via túnel SSH com `ssh -N -L 8080:127.0.0.1:8080 <ORACLE_USERNAME>@<ORACLE_HOST>`).
   ```bash
   sudo docker compose -f docker-compose.observability.yml up -d
   ```
