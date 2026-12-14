@@ -1,5 +1,8 @@
 # **TERMO DE ABERTURA DO PROJETO (TAP)**
 
+> [!NOTE]
+> **Registro Histórico (08/08/2026) vs. Escopo Atual da Unidade 2:** este Termo de Abertura documenta o **escopo inicial** definido na abertura do projeto (`08/08/2026`). Ao longo do desenvolvimento até a entrega da **Unidade 2**, o escopo e os fluxos operacionais foram refinados (como a **remoção do módulo/escopo de refeitório** na migração `df757df5473e`, ampliação para servidores/docentes, separação entre QR dinâmico anti-replay e PDF impresso versionado e implantação em VM na Oracle Cloud) — veja o detalhamento na [Seção 6.1](#61-evolução-e-ajustes-de-escopo-até-a-unidade-2) e no [[Documento de Visão|Documento-de-Visao]].
+
 ## **1\. Identificação do Projeto**
 
 **Nome do Projeto:** Carteira de Estudante Interno
@@ -84,6 +87,16 @@ O projeto contempla:
 * Emissão de versão física da carteira;  
 * Controle de acesso dos usuários do sistema;  
 * Armazenamento dos dados em banco de dados.
+
+### **6.1 Evolução e Ajustes de Escopo até a Unidade 2**
+
+Em contraste com o escopo inicial acima (elaborado em **08/08/2026**), o escopo efetivamente consolidado e entregue na **Unidade 2** apresenta os seguintes ajustes de fluxo e arquitetura:
+
+* **Remoção do escopo de Refeitório:** funcionalidades/perfis ligados a controle de refeitório (`REFEITORIO` e `INSPETOR_REFEITORIO`) foram removidos do modelo e das regras de negócio (migração `df757df5473e`), concentrando a validação física na **Portaria (`PORTARIA`)**.
+* **Ampliação dos vínculos atendidos:** além de estudantes internos (`ALUNO`), o sistema passou a contemplar também `PROFESSOR`, `SERVIDOR` e `COORDENACAO` sob os perfis operacionais **Titular**, **Porteiro (`PORTEIRO`)** e **Administrador (`ADMIN`)**.
+* **Fluxo de QR Code Dinâmico vs. Impresso (PDF):** o QR exibido na tela do aplicativo tornou-se **dinâmico e de uso único** (`180s`, proteção anti-replay na tabela `used_qr_tokens`), enquanto o download offline em PDF passou a utilizar um QR **`printed` versionado (`card_version`)** com suporte a reemissão administrativa (`reissue-card`).
+* **Fluxo de Autenticação e Sessão:** adoção de autenticação híbrida (Google SSO institucional + login manual) com cookies `HttpOnly`, revogação server-side no logout (`token_version`) e remoção do link inativo `"Esqueceu a senha?"` (recuperação/suporte conduzidos via Google SSO institucional ou administração).
+* **Implantação e Operação:** entrega conteinerizada em VM **Oracle Cloud IaaS** com proxy reverso **OpenResty/Caddy TLS**, importação em lote (`.csv`, `.xlsx`, `.parquet`), fotos em Object Storage **OCI S3**, observabilidade (**Glances**, **Dozzle**, **Dockge**, métricas Prometheus e logs JSON), backups e testes `k6`.
 
 ---
 
@@ -262,4 +275,3 @@ O projeto **Carteira de Estudante Interno** busca modernizar o processo de ident
 A utilização de QR Codes permitirá agilizar o registro das entradas e saídas, enquanto a carteira digital proporcionará maior praticidade aos estudantes. A disponibilização de uma versão física garante que a solução também seja acessível aos alunos que não possuem dispositivos móveis.
 
 Dessa forma, espera-se que o sistema contribua para um **controle mais organizado, rápido, confiável e acessível dos alunos internos**, fornecendo à coordenação informações que facilitem o acompanhamento da rotina de entrada e saída do campus.
-
