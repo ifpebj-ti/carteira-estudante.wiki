@@ -1,113 +1,131 @@
 # Documento de Modelagem de Dados
 
-Este documento detalha o modelo relacional, as entidades, os tipos enumerados (Enums) e a estratégia de migrações do banco de dados **PostgreSQL 15** do sistema **Carteira do Estudante Digital**.
+Este documento descreve a modelagem relacional atual do banco de dados **PostgreSQL 15** do sistema **Carteira do Estudante Digital (IFPE Campus Belo Jardim)**, implementada com **SQLAlchemy 2.x**, driver **psycopg 3** e versionamento de schema via **Alembic** (`backend/alembic/versions/`).
 
 ---
 
-## 1. Estratégia de Persistência e Migrações
-
-- **SGBD:** PostgreSQL 15 (`postgres:15-alpine`).
-- **Camada de Acesso a Dados (ORM):** **SQLAlchemy 2.x** com driver **`psycopg` 3** (`postgresql+psycopg://`), configurado em `backend/app/core/database.py` com `pool_pre_ping=True`.
-- **Evolução de Esquema:** gerenciada por **Alembic** (`backend/alembic/` e `backend/alembic.ini`), com histórico versionado de migrações em `backend/alembic/versions/`:
-  - `c16bd31abcb4` — reestruturação inicial de modelos (`pessoas`, `usuarios_sistema`, `movimentacoes`)
-  - `64c3dfaf1b0b` — adição da coluna obrigatória `cpf`
-  - `23ea59c86217` — timestamps de auditoria e `data_nascimento`
-  - `5eb8a2e27a6d` — coluna `senha_hash` em `pessoas` (autenticação de titulares)
-  - `bcc0729eb7be` — coluna `senha_hash` em `usuarios_sistema`
-  - `df757df5473e` — remoção do escopo de refeitório (foco exclusivo em `PORTARIA`)
-  - `815d914471b3` — ajuste de timestamps em `movimentacoes`
-  - `26f2acd06ad6` — adição da modalidade `ESPECIALIZACAO_TECNICA`
-
----
-
-## 2. Diagrama Entidade-Relacionamento (ER)
+## 1. Diagrama Entidade-Relacionamento (DER)
 
 ```mermaid
 erDiagram
     PESSOAS ||--o{ MOVIMENTACOES : "possui"
     USUARIOS_SISTEMA ||--o{ MOVIMENTACOES : "registra"
+    PESSOAS ||--o{ USED_QR_TOKENS : "consome_jti"
 
     PESSOAS {
         int id PK
         string nome
-        string cpf UK "11 dígitos numéricos"
+        string cpf UK
         string matricula UK
-        enum tipo_vinculo "ALUNO | PROFESSOR | SERVIDOR | COORDENACAO"
-        enum modalidade "INTEGRADO | SUBSEQUENTE | SUPERIOR | ..."
-        string curso "nullable, max 150"
-        date data_nascimento "nullable"
-        string status_matricula "default Ativo"
-        boolean is_interno "default false"
-        string email UK "nullable"
-        string senha_hash "nullable (bcrypt)"
-        string foto_url "nullable"
-        string qr_code_hash UK "nullable"
-        boolean status "default true"
-        datetime created_at
-        datetime updated_at "nullable"
-        datetime deleted_at "nullable (soft delete)"
+        enum tipo_vinculo
+        enum modalidade
+        string curso
+        date data_nascimento
+        string status_matricula
+        boolean is_interno
+        string email UK_LOWER
+        string senha_hash
+        string foto_url
+        string qr_code_hash UK
+        boolean status
+        int card_version
+        int token_version
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz deleted_at
     }
 
     USUARIOS_SISTEMA {
         int id PK
         string nome
         string login UK
-        string senha_hash "bcrypt"
-        enum perfil "PORTEIRO | ADMIN"
-        boolean status "default true"
-        datetime created_at
-        datetime updated_at "nullable"
-        datetime deleted_at "nullable (soft delete)"
+        string senha_hash
+        enum perfil
+        boolean status
+        int token_version
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz deleted_at
     }
 
     MOVIMENTACOES {
         int id PK
         int pessoa_id FK
         int operador_id FK
-        enum local_acesso "PORTARIA"
-        enum tipo "ENTRADA | SAIDA"
-        datetime data_hora "default now()"
+        enum local_acesso
+        enum tipo
+        timestamptz data_hora
+    }
+
+    USED_QR_TOKENS {
+        string jti PK
+        int pessoa_id IDX
+        timestamptz expires_at IDX
+        timestamptz used_at
     }
 ```
 
 ---
 
-## 3. Dicionário de Entidades e Regras
+## 2. Tabelas e Restrições de Integridade
 
-### 3.1. `pessoas` (`backend/app/models/pessoa.py`)
-Representa os titulares da carteira digital (estudantes, professores, servidores e coordenação).
+### 2.1 `pessoas` (`backend/app/models/pessoa.py`)
+Armazena os titulares da carteira institucional (estudantes, professores, servidores e coordenação).
 
-- **Chaves e unicidade:** `id` (PK), `cpf` (`String(11)`, `unique`, indexado e validado matematicamente nos dígitos verificadores em `PessoaBase`/`PessoaUpdate`), `matricula` (`unique`, indexado), `email` (`unique`, indexado, opcional) e `qr_code_hash` (`unique`, indexado, opcional).
-- **Regra de negócio (`is_interno`):** indica se o estudante reside no campus (interno). Quando `true` e sem movimentação prévia no dia, a primeira leitura na portaria é registrada como `SAIDA` (sai do campus primeiro); para não internos, a primeira leitura inicia como `ENTRADA`.
-- **Bloqueio de acesso (`status`):** quando `false`, impede login e faz a leitura do QR na portaria retornar acesso negado.
-- **Exclusão lógica (`deleted_at`):** consultas de autenticação, listagem e scan filtram `deleted_at IS NULL`.
+- **Chave primária:** `id` (`Integer`).
+- **Identificadores únicos:** `cpf` (`String(11)`, `unique=True`), `matricula` (`String`, `unique=True`), `qr_code_hash` (`String`, legado opcional `unique=True`) e índice único funcional **`uq_pessoas_lower_email`** sobre `lower(email)`.
+- **Credenciais e controle de versão:**
+  - `senha_hash` (`String`, nullable para contas que acessam via Google SSO).
+  - `card_version` (`Integer`, default `1`, `nullable=False`): versão da via impressa/PDF; incrementada via `POST /api/v1/pessoas/{matricula}/reissue-card` para revogar vias anteriores.
+  - `token_version` (`Integer`, default `0`, `nullable=False`): contador server-side incrementado no `/logout` para invalidar JWTs de sessão emitidos anteriormente.
+- **Vínculo e validação:**
+  - `status` (`Boolean`, default `True`) e `status_matricula` (`String(50)`, default `"Ativo"`).
+  - **`CheckConstraint` `ck_pessoas_status_matricula_valid`:** restringe `status_matricula` a `NULL` ou a `('Ativo', 'Suspenso', 'Cancelado', 'Trancado', 'Inativo', 'Expulso', 'Formado')`.
+- **Auditoria e soft delete:** `created_at`, `updated_at`, `deleted_at` (`DateTime(timezone=True)`).
 
-### 3.2. `usuarios_sistema` (`backend/app/models/usuario.py`)
-Representa os operadores administrativos e da portaria.
+### 2.2 `usuarios_sistema` (`backend/app/models/usuario.py`)
+Armazena os operadores do sistema (`ADMIN` e `PORTEIRO`).
 
-- **Campos principais:** `id` (PK), `nome`, `login` (`unique`, indexado — pode ser login local ou e-mail institucional para Google SSO), `senha_hash` (`bcrypt` obrigatório), `perfil` (`PORTEIRO` ou `ADMIN`), `status` (ativo/inativo), além de `created_at`, `updated_at` e `deleted_at`.
+- **Colunas principais:** `id` (PK), `nome`, `login` (`unique=True`), `senha_hash` (`nullable=False`), `perfil` (`PerfilOperador`), `status` (`Boolean`), `token_version` (`Integer`, default `0`), `created_at`, `updated_at`, `deleted_at`.
 
-### 3.3. `movimentacoes` (`backend/app/models/movimentacao.py`)
-Registra cada passagem validada na portaria do campus.
+### 2.3 `movimentacoes` (`backend/app/models/movimentacao.py`)
+Registra cada leitura validada na portaria.
 
-- **Relacionamentos:** `pessoa_id` referencia `pessoas.id`; `operador_id` referencia `usuarios_sistema.id`.
-- **Campos:** `local_acesso` (`PORTARIA`), `tipo` (`ENTRADA` ou `SAIDA`) e `data_hora` (`DateTime(timezone=True)` preenchida pelo banco via `func.now()`).
+- **Colunas principais:** `id` (PK), `pessoa_id` (FK -> `pessoas.id`), `operador_id` (FK -> `usuarios_sistema.id`), `local_acesso` (`LocalAcesso`), `tipo` (`SentidoMovimentacao`), `data_hora` (`DateTime(timezone=True)`, `server_default=func.now()`).
 
----
+### 2.4 `used_qr_tokens` (`backend/app/models/used_qr_token.py`)
+Registra os identificadores (`jti`) dos QR Codes dinâmicos já consumidos na catraca para impedir ataques de *replay* antes da expiração do JWT (`180s`).
 
-## 4. Domínios e Enums (`backend/app/models/enums.py`)
-
-| Enum | Valores Permitidos |
-| :--- | :--- |
-| **`TipoVinculo`** | `ALUNO`, `PROFESSOR`, `SERVIDOR`, `COORDENACAO` |
-| **`ModalidadeEnsino`** | `INTEGRADO`, `SUBSEQUENTE`, `SUPERIOR`, `QUALIFICACAO_PROFISSIONAL`, `POS_GRADUACAO`, `ESPECIALIZACAO_TECNICA` |
-| **`LocalAcesso`** | `PORTARIA` |
-| **`PerfilOperador`** | `PORTEIRO`, `ADMIN` |
-| **`SentidoMovimentacao`** | `ENTRADA`, `SAIDA` |
+- **Colunas principais:** `jti` (`String(64)`, PK), `pessoa_id` (`Integer`, indexado), `expires_at` (`DateTime(timezone=True)`, indexado), `used_at` (`DateTime(timezone=True)`, `server_default=func.now()`).
 
 ---
 
-## 5. Pontos de Atenção Operacional
+## 3. Enums de Domínio (`backend/app/models/enums.py`)
 
-- Conforme registrado no relatório de carga [`docs/load-test-report.md`](https://github.com/ifpebj-ti/carteira-estudante/blob/main/docs/load-test-report.md), o `QueuePool` síncrono padrão (`pool_size=5`, `max_overflow=10`) é o principal gargalo sob picos acima de ~150 VUs concorrentes, tendo como evolução mapeada a migração para `AsyncEngine`/`AsyncSession` ou ajuste explícito do pool.
-- O procedimento completo de backup (`pg_dump --format=custom`) e restauração (`pg_restore`) está documentado em [`docs/database-backup.md`](https://github.com/ifpebj-ti/carteira-estudante/blob/main/docs/database-backup.md).
+| Enum | Valores Ativos | Observação |
+| :--- | :--- | :--- |
+| `TipoVinculo` | `ALUNO`, `PROFESSOR`, `SERVIDOR`, `COORDENACAO` | Tipo de vínculo institucional do titular |
+| `ModalidadeEnsino` | `INTEGRADO`, `SUBSEQUENTE`, `SUPERIOR`, `QUALIFICACAO_PROFISSIONAL`, `POS_GRADUACAO`, `ESPECIALIZACAO_TECNICA` | Modalidade de curso (aplicável a discentes) |
+| `LocalAcesso` | `PORTARIA` | Escopo `REFEITORIO` removido na migração `df757df5473e` |
+| `PerfilOperador` | `PORTEIRO`, `ADMIN` | Escopo `INSPETOR_REFEITORIO` removido na migração `df757df5473e` |
+| `SentidoMovimentacao` | `ENTRADA`, `SAIDA` | Alternância automática a cada leitura válida |
+
+---
+
+## 4. Histórico Completo de Migrações (Alembic)
+
+A tabela abaixo lista a cadeia linear completa de migrações em `backend/alembic/versions/`, destacando as **6 migrações posteriores a `26f2acd06ad6`** até o `HEAD` atual (**`b7e4c1a9f203`**):
+
+| Ordem | Revision ID | Revises | Descrição |
+| :---: | :--- | :--- | :--- |
+| 1 | `c16bd31abcb4` | *(base)* | Reestruturação inicial dos modelos (`pessoas`, `usuarios_sistema`, `movimentacoes`). |
+| 2 | `23ea59c86217` | `c16bd31abcb4` | Adição de timestamps de auditoria e `data_nascimento`. |
+| 3 | `815d914471b3` | `23ea59c86217` | Remoção de timestamps redundantes em `movimentacoes`. |
+| 4 | `64c3dfaf1b0b` | `815d914471b3` | Adição de coluna obrigatória `cpf` em `pessoas`. |
+| 5 | `26f2acd06ad6` | `64c3dfaf1b0b` | Inclusão da modalidade `ESPECIALIZACAO_TECNICA` em `ModalidadeEnsino`. |
+| 6 | `bcc0729eb7be` | `26f2acd06ad6` | Adição da coluna `senha_hash` em `usuarios_sistema`. |
+| 7 | `df757df5473e` | `bcc0729eb7be` | Remoção do escopo de refeitório (`REFEITORIO` e `INSPETOR_REFEITORIO`), limpando registros obsoletos e restringindo os enums para `PORTARIA`, `PORTEIRO` e `ADMIN`. |
+| 8 | `5eb8a2e27a6d` | `df757df5473e` | Adição da coluna `senha_hash` (nullable) em `pessoas` para suportar login manual de titulares. |
+| 9 | `9c4e7f2a8b10` | `5eb8a2e27a6d` | Normalização de dados, criação do índice único funcional `uq_pessoas_lower_email` (`lower(email)`) e da constraint `ck_pessoas_status_matricula_valid`. |
+| 10 | `c3a8e5d2f104` | `9c4e7f2a8b10` | Adição de `pessoas.card_version` (default `1`) e criação da tabela `used_qr_tokens` (anti-replay do QR dinâmico). |
+| 11 | `b7e4c1a9f203` **(HEAD)** | `c3a8e5d2f104` | Adição de `token_version` (default `0`) em `pessoas` e `usuarios_sistema` para revogação server-side de sessões JWT no logout. |
