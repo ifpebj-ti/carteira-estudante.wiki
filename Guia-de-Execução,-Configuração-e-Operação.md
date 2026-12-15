@@ -75,6 +75,15 @@ OTEL_SERVICE_NAME=carteira-estudante-backend
 OTEL_EXPORTER_OTLP_ENDPOINT=
 DOCKGE_PORT=5001
 DOCKGE_STACKS_DIR=/opt/stacks
+
+# Recuperação de senha e SMTP (opcionais em dev; SMTP real exigido para envio em produção)
+PASSWORD_RESET_EXPIRE_MINUTES=30
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_USERNAME=
+SMTP_PASSWORD=
+SMTP_FROM_EMAIL=noreply@belojardim.ifpe.edu.br
+SMTP_USE_TLS=true
 ```
 
 ## 3. Orquestração e Deploy Local
