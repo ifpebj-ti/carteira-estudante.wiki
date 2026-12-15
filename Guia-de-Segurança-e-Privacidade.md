@@ -23,6 +23,7 @@ O tratamento de dados segue os princípios da **finalidade**, **adequação**, *
 | **`pessoas` (Titulares)** | `matricula`, `nome`, `cpf`, `email`, `data_nascimento`, `curso`, `modalidade`, `tipo_vinculo`, `status_matricula`, `is_interno`, `foto_url`, `status`, `card_version`, `deleted_at` | Emissão da carteira digital/impressa e validação de vínculo na portaria | `senha_hash` nunca é exposta em respostas da API; `email` normalizado com `.strip().lower()` e protegido por índice único funcional `uq_pessoas_lower_email` (`lower(email)`); `CheckConstraint` `ck_pessoas_status_matricula_valid` restringe `status_matricula` a valores institucionais válidos |
 | **`usuarios_sistema` (Operadores)** | `nome`, `login`, `perfil` (`ADMIN`, `PORTEIRO`), `status`, `token_version`, `deleted_at` | Autenticação operacional e auditoria de registros | Senhas armazenadas apenas com hash **bcrypt** (`pwdlib`); `token_version` permite revogação imediata de sessões |
 | **`movimentacoes` (Acessos)** | `pessoa_id`, `operador_id`, `tipo` (`ENTRADA`/`SAIDA`), `local_acesso`, `data_hora` | Registro de entrada/saída e auditoria de segurança do campus | Retenção vinculada ao histórico operacional; exclusão lógica (`deleted_at`) em titulares preserva integridade referencial sem apagar histórico de portaria |
+| **`password_reset_tokens` (Recuperação)** | `token_hash`, `account_type`, `user_id`, `expires_at`, `used_at`, `created_at` | Redefinição temporária de senha com link de uso único | Armazena **apenas hash SHA-256** (nunca o token em claro); TTL de `30` minutos; limpeza automática de registros expirados e marcação atômica de `used_at` |
 
 ### 2.2 Minimização de Payloads por Contexto
 
@@ -55,7 +56,11 @@ A autorização autoritativa é aplicada no backend (`backend/app/api/dependenci
 ### 4.1 Autenticação e Gestão de Sessão
 - **Google OAuth2 / SSO Institucional:** valida e-mail verificado e restringe domínios autorizados (`GOOGLE_ALLOWED_DOMAINS`, incluindo `ifpe.edu.br`).
 - **Cookies `HttpOnly` e Revogação no Logout:** o JWT (`HS256`) é gravado no cookie `access_token` (`HttpOnly`, `SameSite=Lax`, `Secure=True` em produção), sem uso de `localStorage`. Ao sair (`/api/v1/auth/logout`), os cookies são removidos simetricamente e `token_version` é incrementado no banco, invalidando imediatamente o JWT no servidor.
-- **Proteção contra Enumeração e Força Bruta:** login aplica *timing equalizer* (`verify_password("", DUMMY_PASSWORD_HASH)`), limite de 72 bytes para `bcrypt` e **rate limiting** (`slowapi`) de `5/minute` nas rotas de autenticação (`RATE_LIMIT_AUTH`) e `30/minute` em consultas de cadastro (`RATE_LIMIT_PERSON_READ`).
+- **Alteração e Recuperação Segura de Senha:**
+  - `POST /api/v1/auth/change-password` valida a senha atual, aplica política de senha forte (`>= 8` caracteres, maiúscula, minúscula, dígito, especial e teto de `72` bytes UTF-8), invalida tokens de reset pendentes, incrementa `token_version` e limpa o cookie de sessão (o frontend redireciona para login com estado limpo).
+  - `POST /api/v1/auth/forgot-password` aplica anti-enumeração (`200 OK` neutro), grava apenas o **hash SHA-256** do token em `password_reset_tokens` (TTL de `30` minutos) e agenda o envio de e-mail via SMTP em `BackgroundTasks` sem expor tokens em logs.
+  - `POST /api/v1/auth/reset-password` valida hash, expiração e uso único (`used_at IS NULL` sob `with_for_update()`), atualiza a senha e revoga sessões anteriores (`token_version`).
+- **Proteção contra Enumeração e Força Bruta:** login aplica *timing equalizer* (`verify_password("", DUMMY_PASSWORD_HASH)`), limite de 72 bytes para `bcrypt` e **rate limiting** (`slowapi`) de `5/minute` nas rotas de login/OAuth/`change-password` (`RATE_LIMIT_AUTH`), `3/minute` em `forgot-password`/`reset-password` (`RATE_LIMIT_PASSWORD_RECOVERY`) e `30/minute` em consultas de cadastro (`RATE_LIMIT_PERSON_READ`).
 
 ### 4.2 Segurança dos QR Codes na Portaria
 - **QR Code Dinâmico de Tela (`dynamic`):** validade de `180s` (`QR_CODE_EXPIRE_SECONDS`) com identificador único (`jti`) consumido na primeira leitura (`consume_dynamic_qr_token`), bloqueando compartilhamento de capturas de tela (*anti-replay*).
