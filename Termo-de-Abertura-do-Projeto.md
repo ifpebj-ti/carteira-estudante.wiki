@@ -1,4 +1,4 @@
-# **TERMO DE ABERTURA DO PROJETO (TAP)**
+# **Termo de Abertura do Projeto (TAP)**
 
 > [!NOTE]
 > **Registro Histórico (08/08/2026) vs. Escopo Atual da Unidade 2:** este Termo de Abertura documenta o **escopo inicial** definido na abertura do projeto (`08/08/2026`). Ao longo do desenvolvimento até a entrega da **Unidade 2**, o escopo e os fluxos operacionais foram refinados (como a **remoção do módulo/escopo de refeitório** na migração `df757df5473e`, ampliação para servidores/docentes, separação entre QR dinâmico anti-replay e PDF impresso versionado e implantação em VM na Oracle Cloud) — veja o detalhamento na [Seção 6.1](#61-evolução-e-ajustes-de-escopo-até-a-unidade-2) e no [[Documento de Visão|Documento-de-Visao]].
