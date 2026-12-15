@@ -1,4 +1,4 @@
-# Guia de Execução, Configuração e Operação – Carteira Estudantil Web
+# Guia de Execução, Configuração e Operação
 
 Este documento define o procedimento operacional padrão (POP) para o provisionamento local e para a operação/deploy em produção na VM da Oracle Cloud do sistema **Carteira Estudantil Web IFPE**. A arquitetura adota conteinerização completa para garantir paridade entre desenvolvimento e produção, com imagens versionadas e implantação automatizada.
 
