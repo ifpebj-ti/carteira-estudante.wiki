@@ -63,6 +63,16 @@ erDiagram
         timestamptz expires_at "index"
         timestamptz used_at
     }
+
+    PASSWORD_RESET_TOKENS {
+        int id PK
+        string token_hash UK
+        string account_type
+        int user_id "index"
+        timestamptz expires_at "index"
+        timestamptz used_at
+        timestamptz created_at
+    }
 ```
 
 ---
@@ -98,6 +108,12 @@ Registra os identificadores (`jti`) dos QR Codes dinâmicos já consumidos na ca
 
 - **Colunas principais:** `jti` (`String(64)`, PK), `pessoa_id` (`Integer`, indexado), `expires_at` (`DateTime(timezone=True)`, indexado), `used_at` (`DateTime(timezone=True)`, `server_default=func.now()`).
 
+### 2.5 `password_reset_tokens` (`backend/app/models/password_reset_token.py`)
+Armazena hashes **SHA-256** de tokens temporários e de uso único para redefinição de senha (`POST /api/v1/auth/forgot-password` e `/reset-password`).
+
+- **Colunas principais:** `id` (`Integer`, PK), `token_hash` (`String(64)`, `unique=True`), `account_type` (`String(20)`), `user_id` (`Integer`, indexado), `expires_at` (`DateTime(timezone=True)`, indexado), `used_at` (`DateTime(timezone=True)`, nullable), `created_at` (`DateTime(timezone=True)`, `server_default=func.now()`).
+- **Constraints e índices:** `CheckConstraint` `ck_password_reset_tokens_account_type` (`account_type IN ('operador', 'pessoa')`) e índice composto `ix_password_reset_tokens_account` (`account_type`, `user_id`).
+
 ---
 
 ## 3. Enums de Domínio (`backend/app/models/enums.py`)
@@ -114,7 +130,7 @@ Registra os identificadores (`jti`) dos QR Codes dinâmicos já consumidos na ca
 
 ## 4. Histórico Completo de Migrações (Alembic)
 
-A tabela abaixo lista a cadeia linear completa de migrações em `backend/alembic/versions/`, destacando as **6 migrações posteriores a `26f2acd06ad6`** até o `HEAD` atual (**`b7e4c1a9f203`**):
+A tabela abaixo lista a cadeia linear completa de migrações em `backend/alembic/versions/`, destacando as **7 migrações posteriores a `26f2acd06ad6`** até o `HEAD` atual (**`d9f2a4c6e801`**):
 
 | Ordem | Revision ID | Revises | Descrição |
 | :---: | :--- | :--- | :--- |
@@ -128,4 +144,5 @@ A tabela abaixo lista a cadeia linear completa de migrações em `backend/alembi
 | 8 | `5eb8a2e27a6d` | `df757df5473e` | Adição da coluna `senha_hash` (nullable) em `pessoas` para suportar login manual de titulares. |
 | 9 | `9c4e7f2a8b10` | `5eb8a2e27a6d` | Normalização de dados, criação do índice único funcional `uq_pessoas_lower_email` (`lower(email)`) e da constraint `ck_pessoas_status_matricula_valid`. |
 | 10 | `c3a8e5d2f104` | `9c4e7f2a8b10` | Adição de `pessoas.card_version` (default `1`) e criação da tabela `used_qr_tokens` (anti-replay do QR dinâmico). |
-| 11 | `b7e4c1a9f203` **(HEAD)** | `c3a8e5d2f104` | Adição de `token_version` (default `0`) em `pessoas` e `usuarios_sistema` para revogação server-side de sessões JWT no logout. |
+| 11 | `b7e4c1a9f203` | `c3a8e5d2f104` | Adição de `token_version` (default `0`) em `pessoas` e `usuarios_sistema` para revogação server-side de sessões JWT no logout. |
+| 12 | `d9f2a4c6e801` **(HEAD)** | `b7e4c1a9f203` | Criação da tabela `password_reset_tokens` com índices e `CheckConstraint` de `account_type` para tokens SHA-256 de recuperação de senha. |
