@@ -33,9 +33,22 @@ O sistema utiliza autenticação baseada em cookie `HttpOnly` (`access_token`) e
 2. Selecione sua conta Google institucional autorizada.
 3. Caso o e-mail não esteja cadastrado como operador, pertença a domínio não autorizado, não esteja verificado ou a conta esteja inativa, a tela de login exibirá uma mensagem explicativa de erro.
 
-### 2.3. Encerrar Sessão (Logout)
+### 2.3. Recuperar Senha Esquecida (`/esqueci-senha` e `/redefinir-senha`)
+1. Na página inicial (`/`), clique em **Esqueceu a senha?** acima do campo **Senha**.
+2. Em `/esqueci-senha`, informe sua **Matrícula, E-mail ou Login** e clique em **Enviar link de recuperação**.
+3. Por proteção anti-enumeração, o sistema exibe uma mensagem neutra informando que enviará instruções caso a conta exista e esteja ativa (`RATE_LIMIT_PASSWORD_RECOVERY`: até 3 solicitações por minuto).
+4. Caso a conta possua e-mail cadastrado e o serviço SMTP esteja configurado, abra o link recebido por e-mail (`/redefinir-senha?token=...`, válido por **30 minutos** e de **uso único**).
+5. Digite e confirme a **Nova senha** respeitando os 5 requisitos exibidos na tela (mínimo de 8 caracteres, 1 letra maiúscula, 1 minúscula, 1 número e 1 caractere especial) e clique em **Redefinir senha**.
+6. Ao concluir, sessões anteriores são revogadas e você retorna à tela inicial (`/?notice=password-reset`). Caso o link esteja ausente, expirado ou já utilizado (`400`), utilize o botão exibido na tela para solicitar um novo link em `/esqueci-senha`.
+
+### 2.4. Alterar Senha na Área Logada
+1. Em qualquer interface autenticada (`/mobile/aluno`, `/mobile/leitor` ou `/admin/*`), clique em **Alterar senha** no cabeçalho superior.
+2. No modal exibido, informe a **Senha atual**, a **Nova senha** (diferente da atual e dentro da política de segurança) e repita em **Confirmar nova senha**.
+3. Clique em **Salvar nova senha**. Por segurança, a sessão atual é encerrada (`token_version` incrementado e cookie `HttpOnly` limpo) e o sistema redireciona para `/?notice=password-changed` para novo login com a senha atualizada.
+
+### 2.5. Encerrar Sessão (Logout)
 - No **Painel Administrativo (`/admin`)**, clique em **Sair da conta** no canto superior direito.
-- Nas interfaces **Mobile (`/mobile/aluno` e `/mobile/leitor`)**, toque no ícone de saída no cabeçalho superior direito.
+- Nas interfaces **Mobile (`/mobile/aluno` e `/mobile/leitor`)**, clique em **Sair da conta** no cabeçalho superior direito.
 
 ---
 
