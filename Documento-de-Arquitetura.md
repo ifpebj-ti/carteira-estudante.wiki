@@ -12,7 +12,7 @@ O projeto é organizado como um **monorepo** contendo aplicações desacopladas 
 - **`backend/`**: API REST em **Python 3.11 + FastAPI**, utilizando **SQLAlchemy 2.x** (`psycopg 3`), **Alembic** para migrações e **`uv`** (`pyproject.toml` + `uv.lock`) para gerenciamento determinístico de dependências.
 - **`db`**: banco relacional **PostgreSQL 15** (`postgres:15-alpine`) com volume persistente.
 - **Armazenamento de Objetos (Object Storage):** integração S3-compatível via `boto3` para fotos de perfil em produção (OCI Object Storage), com fallback automático para disco local (`/static/photos`) em desenvolvimento.
-- **Infraestrutura e Observabilidade em Produção:** execução conteinerizada em VM IaaS na Oracle Cloud com **proxy reverso + HTTPS**, gerenciamento de contêineres via **Dockge**, métricas de host/contêiner via **Glances** e logs centralizados via **Dozzle**.
+- **Infraestrutura e Observabilidade em Produção:** execução conteinerizada em VM IaaS na Oracle Cloud com **proxy reverso Nginx Proxy Manager (OpenResty) + HTTPS e Access Lists**, gerenciamento de contêineres via **Dockge**, métricas de host/contêiner via **Glances** e logs centralizados via **Dozzle**.
 
 ```mermaid
 flowchart TB
@@ -23,7 +23,7 @@ flowchart TB
     end
 
     subgraph Edge["Borda / Produção (Oracle Cloud VM)"]
-        ProxyRev["Proxy Reverso (HTTPS / SSL)"]
+        ProxyRev["Nginx Proxy Manager / OpenResty (HTTPS + Access List)"]
     end
 
     subgraph Frontend["Frontend - Next.js 16 Standalone (:3000)"]
@@ -87,7 +87,7 @@ flowchart TB
 | **Toolchain / Testes Backend** | `uv` (`pyproject.toml`, `uv.lock`), Ruff (`ruff check` / `ruff format`), Bandit (SAST), Pytest + `pytest-cov` (cobertura mínima 90%), Grafana k6 (carga). |
 | **Banco de Dados & Storage** | PostgreSQL 15 (`postgres:15-alpine`), OCI Object Storage (S3 API) com fallback `/static/photos`. |
 | **CI/CD & Segurança** | GitHub Actions (`ci.yml`, `release.yml`, `threat-model.yml`), GHCR (`linux/amd64`, `linux/arm64`), Trivy, OWASP ZAP (DAST), OWASP pytm, Dependabot, Semantic Release. |
-| **Operação & Observabilidade** | Docker / Docker Compose, Dockge, Glances, Dozzle, script `backup_db.py` (`pg_dump` + retenção + S3). |
+| **Operação & Observabilidade** | Docker / Docker Compose, Nginx Proxy Manager (OpenResty), Dockge, Glances, Dozzle, script `backup_db.py` (`pg_dump` + retenção + S3). |
 
 ---
 
