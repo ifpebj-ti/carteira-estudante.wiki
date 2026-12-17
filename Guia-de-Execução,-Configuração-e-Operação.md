@@ -197,7 +197,7 @@ Em produção, o sistema executa em uma instância **VM na Oracle Cloud** utiliz
   - `carteira_db_prod` (`postgres:15-alpine`): volume persistente `postgres_data_prod`, **sem exposição de porta pública** no host.
   - `carteira_backend_prod`: `ENVIRONMENT=production`, vinculado apenas em `127.0.0.1:8000:8000`.
   - `carteira_frontend_prod`: vinculado apenas em `127.0.0.1:3000:3000`.
-- **Proxy Reverso e SSL/TLS:** o tráfego externo HTTPS (`api.carteira-ifpebj.me` / domínio da aplicação) é terminado pelo **OpenResty / Nginx** ([`infra/openresty/api.carteira-ifpebj.me.conf`](https://github.com/ifpebj-ti/carteira-estudante/blob/main/infra/openresty/api.carteira-ifpebj.me.conf), com configuração equivalente em [`infra/caddy/Caddyfile`](https://github.com/ifpebj-ti/carteira-estudante/blob/main/infra/caddy/Caddyfile)) usando certificados Let's Encrypt.
+- **Proxy Reverso e SSL/TLS:** o tráfego externo HTTPS (`api.carteira-ifpebj.me` / domínio da aplicação) é gerenciado na VM via **Nginx Proxy Manager (baseado em OpenResty / Nginx)** com certificados Let's Encrypt e **Access Lists**, mantendo paridade com as regras versionadas em [`infra/openresty/api.carteira-ifpebj.me.conf`](https://github.com/ifpebj-ti/carteira-estudante/blob/main/infra/openresty/api.carteira-ifpebj.me.conf) (e configuração equivalente em [`infra/caddy/Caddyfile`](https://github.com/ifpebj-ti/carteira-estudante/blob/main/infra/caddy/Caddyfile)).
   - O proxy encaminha `X-Forwarded-For`, `X-Forwarded-Proto` e `X-Request-ID` validados pelo backend conforme `TRUSTED_PROXY_HOSTS`.
   - O endpoint `/metrics` do Prometheus é **bloqueado externamente com HTTP `403 Forbidden`**, permitindo raspagem apenas pela rede interna/loopback.
 
@@ -210,20 +210,20 @@ Após a aprovação dos checks e publicação das imagens multi-arquitetura (`li
 5. Em caso de sucesso, grava a nova tag em `.last_deployed_tag` e limpa imagens antigas (`docker image prune -f`); em caso de falha, restaura automaticamente `PREVIOUS_TAG`.
 
 ### 7.3 Plataforma de Gerenciamento e Stack de Observabilidade na VM
-As ferramentas auxiliares da VM rodam ligadas apenas à interface de loopback (`127.0.0.1`) ou em rede local controlada (acessíveis exclusivamente via túnel SSH):
+As ferramentas auxiliares da VM rodam vinculadas à interface de loopback (`127.0.0.1`, acessíveis via **túnel SSH**) ou expostas de forma restrita atrás de **Access List no Nginx Proxy Manager** (autenticação/IP autorizado):
 
 - **Gerenciamento de Stacks (`docker-compose.infra.yml`):** **Dockge** (`carteira_dockge`) na porta `127.0.0.1:5001` (configurável por `DOCKGE_PORT` e `DOCKGE_STACKS_DIR`).
   ```bash
   sudo docker compose -f docker-compose.infra.yml up -d
   ```
-  **Acesso seguro via Túnel SSH (a partir da máquina do operador):**
+  **Acesso seguro via Túnel SSH (alternativa ao acesso via Access List do NPM):**
   ```bash
   ssh -N -L 5001:127.0.0.1:5001 <ORACLE_USERNAME>@<ORACLE_HOST>
   ```
   Após abrir o túnel, acesse **`http://127.0.0.1:5001`** no navegador local sem expor a porta `5001` à internet pública.
 - **Monitoramento e Logs (`docker-compose.observability.yml`):**
   - **Glances** (`carteira_glances`, `network_mode: host`): métricas de CPU, memória, disco, rede e contêineres da VM.
-  - **Dozzle** (`carteira_dozzle`, `127.0.0.1:8080`): visualização de logs dos contêineres em tempo real (acessível também via túnel SSH com `ssh -N -L 8080:127.0.0.1:8080 <ORACLE_USERNAME>@<ORACLE_HOST>`).
+  - **Dozzle** (`carteira_dozzle`, `127.0.0.1:8080`): visualização de logs dos contêineres em tempo real (acessível via **Access List no NPM** ou via túnel SSH com `ssh -N -L 8080:127.0.0.1:8080 <ORACLE_USERNAME>@<ORACLE_HOST>`).
   ```bash
   sudo docker compose -f docker-compose.observability.yml up -d
   ```
