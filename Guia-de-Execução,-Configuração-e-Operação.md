@@ -239,7 +239,7 @@ cat .last_deployed_tag
 sudo docker compose -f docker-compose.prod.yml ps
 
 # 2. Subir ou atualizar manualmente para uma tag específica (ex.: 0.15.0)
-export IMAGE_TAG="0.15.0"
+export IMAGE_TAG="v0.17.0"
 sudo IMAGE_TAG="${IMAGE_TAG}" docker compose -f docker-compose.prod.yml pull
 sudo IMAGE_TAG="${IMAGE_TAG}" docker compose -f docker-compose.prod.yml up -d
 sudo IMAGE_TAG="${IMAGE_TAG}" docker compose -f docker-compose.prod.yml exec -T backend alembic upgrade head
