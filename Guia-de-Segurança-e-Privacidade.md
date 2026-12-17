@@ -71,7 +71,7 @@ A autorização autoritativa é aplicada no backend (`backend/app/api/dependenci
 - **Upload de Fotos:** validado em streaming até `5 MB` (`.jpg`, `.jpeg`, `.png`, `.webp`), decodificado integralmente com **Pillow** (`verify()` + `load()`, máximo `25.000.000` pixels contra *decompression bombs*) e salvo em **Object Storage OCI S3** (`boto3` `s3v4`) com nomes aleatórios (`uuid4`).
 - **Superfície de Produção e Proxy Reverso:**
   - Com `ENVIRONMENT=production`, `/docs`, `/redoc` e `/openapi.json` ficam desabilitados e `GET /health` retorna apenas `{"status": "ok"}` ou `{"status": "error"}`.
-  - Proxy reverso **OpenResty / Nginx** (e configuração equivalente em **Caddy**) força **HTTPS/TLS**, bloqueia externamente `/metrics` com `403 Forbidden`, e `ProxyHeadersMiddleware` confia apenas nos hosts listados em `TRUSTED_PROXY_HOSTS`.
+  - Proxy reverso **Nginx Proxy Manager (baseado em OpenResty / Nginx)** — em paridade com `infra/openresty/` e `infra/caddy/Caddyfile` — força **HTTPS/TLS**, aplica **Access Lists** nos painéis auxiliares e bloqueia externamente `/metrics` com `403 Forbidden`, enquanto `ProxyHeadersMiddleware` confia apenas nos hosts listados em `TRUSTED_PROXY_HOSTS`.
   - Frontend aplica `Content-Security-Policy` estrita, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy` e `HSTS` em produção.
 
 ---
