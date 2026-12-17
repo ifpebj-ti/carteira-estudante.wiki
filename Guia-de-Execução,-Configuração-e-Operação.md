@@ -220,7 +220,7 @@ As ferramentas auxiliares da VM rodam ligadas apenas à interface de loopback (`
   ```bash
   ssh -N -L 5001:127.0.0.1:5001 <ORACLE_USERNAME>@<ORACLE_HOST>
   ```
-  Após abrir o túnel, acesse **`http://127.0.0.1:5001`** no navegador local sem expor a porta `5001` à internet pública. *(Se espelhar evidências visuais nesta página da Wiki, anexe aqui o print do túnel ativo / painel do Dockge.)*
+  Após abrir o túnel, acesse **`http://127.0.0.1:5001`** no navegador local sem expor a porta `5001` à internet pública.
 - **Monitoramento e Logs (`docker-compose.observability.yml`):**
   - **Glances** (`carteira_glances`, `network_mode: host`): métricas de CPU, memória, disco, rede e contêineres da VM.
   - **Dozzle** (`carteira_dozzle`, `127.0.0.1:8080`): visualização de logs dos contêineres em tempo real (acessível também via túnel SSH com `ssh -N -L 8080:127.0.0.1:8080 <ORACLE_USERNAME>@<ORACLE_HOST>`).
