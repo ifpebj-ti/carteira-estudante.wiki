@@ -78,7 +78,7 @@ Este guia consolida as diretrizes obrigatórias de codificação segura adotadas
 - **Hardening de produção e proxy:**
   - Com `ENVIRONMENT=production`, `/docs`, `/redoc` e `/openapi.json` são desabilitados e `GET /health` retorna apenas payload sanitizado (`{"status": "ok"}` ou `{"status": "error"}`).
   - `ProxyHeadersMiddleware` é registrado na camada mais externa (LIFO) aceitando apenas `TRUSTED_PROXY_HOSTS`.
-  - O endpoint `/metrics` do Prometheus é bloqueado externamente com HTTP `403` no OpenResty e no Caddy.
+  - O endpoint `/metrics` do Prometheus é bloqueado externamente com HTTP `403` no Nginx Proxy Manager (OpenResty) e no Caddy.
 - **Cabeçalhos de segurança:**
   - Backend (`app/main.py`): `X-Content-Type-Options: nosniff`, `Cross-Origin-Resource-Policy` (`same-origin` na API / `cross-origin` em `/static/`), `Cache-Control: no-store, no-cache, must-revalidate` nas respostas da API e `Strict-Transport-Security` em produção/HTTPS.
   - Frontend (`next.config.js`): `poweredByHeader: false` (oculta `X-Powered-By`), `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `CSP` e `HSTS` em produção.
@@ -91,7 +91,7 @@ Este guia consolida as diretrizes obrigatórias de codificação segura adotadas
 Antes de qualquer merge na branch `main` (`docs/branch-protection.md`), o workflow `.github/workflows/ci.yml` e o `.pre-commit-config.yaml` exigem aprovação em:
 - **Lint & SAST Backend:** `ruff check .` (incluindo regras `S` do `flake8-bandit`), `ruff format --check .` e `bandit -r app/ -ll -ii`.
 - **Lint, Tipagem & Testes Frontend:** `npm run lint`, `npm run typecheck` (`tsc --noEmit` com `strict: true`) e `npm run test:coverage` (`99%` statements/functions/lines e `98%` branches em `vitest.config.ts`).
-- **Testes Backend:** `pytest --cov=app --cov-branch --cov-fail-under=70` (com meta de engenharia >95%/99%, cobrindo RBAC, anti-IDOR, rate limiting, observabilidade e headers).
+- **Testes Backend:** `pytest --cov=app --cov-branch --cov-fail-under=90` (gate mínimo obrigatório de **90%** configurado em `backend/pyproject.toml` e `.github/workflows/ci.yml`, com meta de engenharia >95%/99%, cobrindo RBAC, anti-IDOR, rate limiting, observabilidade e headers).
 - **DAST:** **OWASP ZAP Baseline** autenticado no backend (`http://localhost:8000`) e no frontend (`http://localhost:3000`).
 - **Containers e Dependências:** **Trivy** (`CRITICAL,HIGH`, `exit-code: 1`) nas imagens do backend e do frontend, além de **0 alertas altos/críticos no Dependabot**.
 - **Modelagem de Ameaças e Releases:** **OWASP pytm** em `.github/workflows/threat-model.yml` e **Semantic Release** (`.github/workflows/release.yml`) mantendo tags, releases e `CHANGELOG.md` atualizados.
